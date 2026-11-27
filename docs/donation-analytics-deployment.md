@@ -115,3 +115,51 @@ ExecStartPost=-/usr/local/sbin/linka-wordpress-donation-admin
 
 БД не восстанавливать: overlay не выполняет миграции и не меняет donation data.
 Образ, контейнер, DNS, firewall и recurring timers при откате не переключать.
+
+## Выполненный релиз — 27.11.2026
+
+- Release commit: `1fdf799d70f426900f67b5c5e87272ef3cf815ce`.
+- CI: https://github.com/linkasu/nko-linka.ru/actions/runs/45983756692 — success.
+- Образ-источник:
+  `ghcr.io/linkasu/nko-linka-wordpress@sha256:7218f54e09d378bd6e2a3a9c6234edafca3eef59604f80024d034b89c6f80ba9`.
+- Все шесть извлечённых файлов сверены с release checkout и после apply —
+  с активными файлами контейнера. HTTP-содержимое трёх JS/CSS assets также совпало.
+- Overlay directory:
+  `/srv/linka/donation-analytics/releases/1fdf799d70f426900f67b5c5e87272ef3cf815ce`.
+- На VPS создан dump
+  `/home/aacidov/nko-linka-db/backups/nko-linka-wordpress-donation-analytics-20261127T102820Z.sql.gz`,
+  mode 600, `gzip -t` успешен; SHA-256
+  `00250460f366da1d7ca4b494a3fe42f22fa6fae1d1024ac84ad310942e9b2149`.
+- Runtime/config backup на VM:
+  `/srv/linka/backups/donation-analytics-20261127T102831Z/`.
+  Архивы проверены; старый payment plugin пробно извлечён в stdout без записи
+  в активный WordPress и совпал с исходным checksum.
+- Dry-run и apply успешны. Добавлен описанный выше ExecStartPost; выполнен только
+  daemon-reload, без restart. Запущенный с 13.11.2026 контейнер и его digest
+  `62a05bda3d845023136c9e306063db83b28b9bfe73d2a0e3b6e7378a7f515ad5` не изменились.
+- Checksum всех семи файлов активной темы остались прежними.
+- Локальный `sh scripts/check-local.sh` прошёл; CI повторил donation/security,
+  retention и остальные smoke checks.
+- Браузерная проверка на синтетических данных: два графика, ширины 390/1440 px,
+  отсутствие общего горизонтального overflow, прокрутка таблицы, переключение
+  периодов, fallback без JavaScript, скрытое кольцо при нулевых суммах.
+  В обычном режиме ошибок JavaScript и внешних resource requests не было.
+- Authenticated production HTTP-проверка через выделенную OpenCode admin account:
+  периоды 7/30/90 дней, произвольный период, статус, буквальный поиск по email,
+  25 строк на второй странице, неверные параметры и изоляция assets — passed.
+  Анонимный запрос направляется на login. Секреты и строки доноров в отчёт не
+  выводились. Проверочная сессия завершена через WordPress logout.
+- Сверка 26.11.2026 в timezone WordPress `+03:00`: 14 успешных платежей,
+  `7 950,00 ₽`, средний `567,86 ₽`; SQL, карточки и графики совпали.
+- Readiness возвращает `{"status":"ready"}`, публичные страницы работают;
+  PHP/SQL ошибок в проверенном послерелизном интервале не обнаружено.
+- Оба штатных payment timers остались active. Ручные списания, письма,
+  импорт реестров и retention apply не запускались.
+- Ближайший штатный recurring run после выкладки завершился успешно
+  в `10:45:16 UTC` (наблюдение journal, без ручного запуска).
+  Послерелизный часовой donation-sync run в этом окне ещё не наблюдался;
+  timer active, последний предрелизный запуск был успешным.
+
+Ограничения: сумма до возвратов; произвольный период до 366 календарных дней.
+Полное пересоздание контейнера, восстановление БД и сохранность серверных
+обновлений всего WordPress при restart этой задачей не проверялись.
