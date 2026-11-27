@@ -55,6 +55,7 @@ jobs:
 
       - name: Smoke test
         run: |
+          bash -n infra/wordpress/apply-donation-admin.sh
           docker run --rm \
             ${{ env.LOCAL_IMAGE }} \
             php -l /usr/src/wordpress/wp-content/mu-plugins/linka-nko-donations.php
@@ -70,6 +71,11 @@ jobs:
             --workdir /workspace \
             ${{ env.LOCAL_IMAGE }} \
             php tests/donations-security.php
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace:ro" \
+            --workdir /workspace \
+            ${{ env.LOCAL_IMAGE }} \
+            php tests/donations-admin.php
           docker run --rm \
             -v "${{ github.workspace }}:/workspace:ro" \
             --workdir /workspace \

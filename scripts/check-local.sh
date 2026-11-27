@@ -3,6 +3,7 @@ set -eu
 
 if command -v php >/dev/null 2>&1; then
   php -l wp-content/mu-plugins/linka-nko-donations.php
+  php -l wp-content/mu-plugins/linka-nko-donations-admin.php
   php -l wp-content/mu-plugins/linka-nko-recurring-state.php
   php -l wp-content/mu-plugins/linka-nko-retention.php
   php -l wp-content/mu-plugins/linka-nko-registries.php
@@ -26,6 +27,7 @@ if command -v php >/dev/null 2>&1; then
   php tests/source-policy.php
   php tests/recurring-state.php
   php tests/donations-security.php
+  php tests/donations-admin.php
   php tests/retention.php
   php tests/blue-green.php
   php tests/private-network-config.php
@@ -57,3 +59,4 @@ sh -n scripts/yc-inventory.sh
 sh -n scripts/server-inventory.sh
 sh -n scripts/check-local.sh
 sh -n infra/mariadb/backup.sh
+bash -n infra/wordpress/apply-donation-admin.sh

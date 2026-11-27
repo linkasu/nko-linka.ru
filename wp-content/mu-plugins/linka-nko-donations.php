@@ -1873,77 +1873,48 @@ function linka_nko_register_donations_admin_page(): void
 
 function linka_nko_render_donations_admin_page(): void
 {
+    require_once __DIR__ . '/linka-nko-donations-admin.php';
+    linka_nko_donations_admin_page();
+}
+
+function linka_nko_render_donations_admin_support_sections(): void
+{
     if (!current_user_can('manage_options')) {
         wp_die('Недостаточно прав.', '', ['response' => 403]);
     }
 
     global $wpdb;
     $tables = linka_nko_donation_tables();
-    $total = linka_nko_get_successful_donation_total();
-    $successful_count = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$tables['payments']} WHERE status = 'succeeded'");
     $active_subscriptions = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$tables['subscriptions']} WHERE status = 'active'");
-    $payments = $wpdb->get_results("SELECT * FROM {$tables['payments']} ORDER BY created_at DESC LIMIT 100");
     $subscriptions = $wpdb->get_results("SELECT * FROM {$tables['subscriptions']} ORDER BY created_at DESC LIMIT 50");
     $retention_plan = linka_nko_retention_plan();
     $retention_runs = linka_nko_retention_recent_runs();
     ?>
-    <div class="wrap linka-donations-admin">
-      <h1>Пожертвования</h1>
-      <p>YooKassa остается источником истины по платежам. Эта страница показывает локальные записи сайта для сверки, писем и регулярных пожертвований.</p>
-
-      <div class="linka-donations-admin__summary">
-        <div><strong><?php echo esc_html(linka_nko_format_amount($total)); ?> ₽</strong><span>успешных пожертвований</span></div>
-        <div><strong><?php echo esc_html((string) $successful_count); ?></strong><span>успешных платежей</span></div>
-        <div><strong><?php echo esc_html((string) $active_subscriptions); ?></strong><span>активных ежемесячных</span></div>
-      </div>
-
-      <h2>Последние платежи</h2>
-      <table class="widefat striped">
-        <thead><tr><th>ID</th><th>Дата</th><th>Сумма</th><th>Периодичность</th><th>Статус</th><th>Жертвователь</th><th>Email</th><th>Добрые слова</th><th>YooKassa</th><th>Письмо</th></tr></thead>
-        <tbody>
-          <?php if ($payments === []) : ?>
-            <tr><td colspan="10">Платежей пока нет.</td></tr>
-          <?php else : ?>
-            <?php foreach ($payments as $payment) : ?>
-              <tr>
-                <td><?php echo esc_html((string) $payment->id); ?></td>
-                <td><?php echo esc_html(linka_nko_format_admin_datetime((string) $payment->created_at)); ?></td>
-                <td><?php echo esc_html(linka_nko_format_amount((float) $payment->amount_value)); ?> ₽</td>
-                <td><?php echo esc_html(linka_nko_frequency_label((string) $payment->frequency)); ?></td>
-                <td><?php echo esc_html(linka_nko_payment_status_label((string) $payment->status)); ?></td>
-                <td><?php echo esc_html((string) $payment->donor_name); ?></td>
-                <td><a href="mailto:<?php echo esc_attr((string) $payment->donor_email); ?>"><?php echo esc_html((string) $payment->donor_email); ?></a></td>
-                <td><?php echo nl2br(esc_html((string) $payment->donation_message)); ?></td>
-                <td><?php echo esc_html((string) $payment->yookassa_payment_id); ?></td>
-                <td><?php echo esc_html((string) $payment->thank_you_email_sent_at !== '' ? linka_nko_format_admin_datetime((string) $payment->thank_you_email_sent_at) : ''); ?></td>
-              </tr>
-            <?php endforeach; ?>
-          <?php endif; ?>
-        </tbody>
-      </table>
-
       <h2>Ежемесячные пожертвования</h2>
+      <p>Активных ежемесячных: <?php echo esc_html((string) $active_subscriptions); ?>. Последние 50 подписок; фильтры аналитики к этому разделу не применяются.</p>
+      <div class="linka-admin-scroll" tabindex="0" role="region" aria-label="Ежемесячные пожертвования">
       <table class="widefat striped">
         <thead><tr><th>ID</th><th>Создано</th><th>Сумма</th><th>Статус</th><th>Следующее списание</th><th>Жертвователь</th><th>Email</th><th>Payment method</th></tr></thead>
         <tbody>
           <?php if ($subscriptions === []) : ?>
             <tr><td colspan="8">Подписок пока нет.</td></tr>
           <?php else : ?>
-            <?php foreach ($subscriptions as $subscription) : ?>
+            <?php foreach ($subscriptions as $subscription) : $anonymous = !empty($subscription->anonymized_at); ?>
               <tr>
                 <td><?php echo esc_html((string) $subscription->id); ?></td>
                 <td><?php echo esc_html(linka_nko_format_admin_datetime((string) $subscription->created_at)); ?></td>
-                <td><?php echo esc_html(linka_nko_format_amount((float) $subscription->amount_value)); ?> ₽</td>
+                <td><?php echo esc_html(linka_nko_donations_admin_money(linka_nko_donations_admin_kopeks((string) $subscription->amount_value))); ?> ₽</td>
                 <td><?php echo esc_html(linka_nko_subscription_status_label((string) $subscription->status)); ?></td>
                 <td><?php echo esc_html(linka_nko_format_admin_datetime((string) $subscription->next_charge_at)); ?></td>
-                <td><?php echo esc_html((string) $subscription->donor_name); ?></td>
-                <td><a href="mailto:<?php echo esc_attr((string) $subscription->donor_email); ?>"><?php echo esc_html((string) $subscription->donor_email); ?></a></td>
-                <td><?php echo esc_html((string) $subscription->payment_method_id); ?></td>
+                <td><?php echo esc_html($anonymous ? 'обезличено' : ((string) $subscription->donor_name ?: '—')); ?></td>
+                <td><?php if (!$anonymous && (string) $subscription->donor_email !== '') : ?><a href="mailto:<?php echo esc_attr((string) $subscription->donor_email); ?>"><?php echo esc_html((string) $subscription->donor_email); ?></a><?php else : ?>—<?php endif; ?></td>
+                <td><?php echo esc_html($anonymous ? '—' : ((string) $subscription->payment_method_id ?: '—')); ?></td>
               </tr>
             <?php endforeach; ?>
           <?php endif; ?>
         </tbody>
       </table>
+      </div>
 
       <h2>Хранение и обезличивание</h2>
       <?php if (isset($_GET['retention_dry_run']) && $_GET['retention_dry_run'] === '1') : ?>
@@ -1960,6 +1931,7 @@ function linka_nko_render_donations_admin_page(): void
         <?php wp_nonce_field('linka_nko_retention_dry_run'); ?>
         <button class="button" type="submit">Выполнить retention dry-run</button>
       </form>
+      <div class="linka-admin-scroll" tabindex="0" role="region" aria-label="Журнал хранения и обезличивания">
       <table class="widefat striped">
         <thead><tr><th>Дата</th><th>Режим</th><th>Источник</th><th>Отчет</th></tr></thead>
         <tbody>
@@ -1977,14 +1949,7 @@ function linka_nko_render_donations_admin_page(): void
           <?php endif; ?>
         </tbody>
       </table>
-    </div>
-    <style>
-      .linka-donations-admin__summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 18px 0 28px; }
-      .linka-donations-admin__summary div { padding: 16px; background: #fff; border: 1px solid #c3c4c7; border-radius: 8px; }
-      .linka-donations-admin__summary strong { display: block; font-size: 24px; line-height: 1.2; }
-      .linka-donations-admin__summary span { color: #646970; }
-      .linka-donations-admin table { margin-bottom: 28px; }
-    </style>
+      </div>
     <?php
 }
 
