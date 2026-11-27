@@ -281,7 +281,7 @@ function linka_nko_donations_admin_analytics(array $filters): void
     <h2>Платежи <span class="linka-admin-muted">(<?php echo esc_html((string) $data['records']); ?>)</span></h2>
     <p>Для успешных — дата оплаты (при её отсутствии дата создания), для остальных — дата создания.</p>
     <div class="linka-admin-scroll" tabindex="0" role="region" aria-label="Таблица платежей">
-      <table class="widefat striped">
+      <table class="widefat striped linka-admin-payments-table">
         <thead><tr><?php foreach (['ID', 'Дата', 'Сумма', 'Периодичность', 'Статус', 'Жертвователь', 'Email', 'Добрые слова', 'YooKassa', 'Письмо'] as $heading) : ?><th scope="col"><?php echo esc_html($heading); ?></th><?php endforeach; ?></tr></thead>
         <tbody>
           <?php if ($data['payments'] === []) : ?><tr><td colspan="10">Платежей по выбранным фильтрам нет.</td></tr><?php endif; ?>
@@ -291,7 +291,7 @@ function linka_nko_donations_admin_analytics(array $filters): void
               <td><?php echo esc_html(linka_nko_format_admin_datetime((string) $payment->effective_at)); ?></td>
               <td class="linka-admin-money"><?php echo esc_html(linka_nko_donations_admin_money(linka_nko_donations_admin_kopeks((string) $payment->amount_value))); ?> ₽</td>
               <td><?php echo esc_html(linka_nko_frequency_label((string) $payment->frequency)); ?></td>
-              <td><span class="linka-admin-status"><?php echo esc_html(linka_nko_payment_status_label((string) $payment->status)); ?></span></td>
+              <td><span class="linka-admin-status" data-status="<?php echo esc_attr((string) $payment->status); ?>"><?php echo esc_html((string) $payment->status === 'waiting_for_capture' ? 'Ожидает подтверждения' : linka_nko_payment_status_label((string) $payment->status)); ?></span></td>
               <td><?php echo esc_html($anonymous ? 'обезличено' : ((string) $payment->donor_name ?: '—')); ?></td>
               <td><?php if (!$anonymous && (string) $payment->donor_email !== '') : ?><a href="mailto:<?php echo esc_attr((string) $payment->donor_email); ?>"><?php echo esc_html((string) $payment->donor_email); ?></a><?php else : ?>—<?php endif; ?></td>
               <td><?php echo $anonymous ? '—' : nl2br(esc_html((string) $payment->donation_message)); ?></td>

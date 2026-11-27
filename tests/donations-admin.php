@@ -173,6 +173,13 @@ check(!str_contains($html, 'secret@example.test') && !str_contains($html, 'priva
 preg_match('/<script type="application\/json"[^>]*>(.*?)<\/script>/s', $html, $json);
 check(isset($json[1]) && !str_contains($json[1], 'donor') && !str_contains($json[1], '@'), 'Chart JSON has no PI');
 check(str_contains($html, '100,10') && str_contains($html, '150,15'), 'Admin keeps kopeks');
+check(str_contains($html, 'linka-admin-payments-table') && str_contains($html, 'data-status="succeeded"'), 'Payment table and status styling hooks');
+$wpdb->rows[0]->status = 'waiting_for_capture';
+ob_start();
+linka_nko_donations_admin_analytics($filters);
+$waiting_html = ob_get_clean();
+check(str_contains($waiting_html, 'Ожидает подтверждения') && str_contains($waiting_html, 'data-status="waiting_for_capture"'), 'Capture status is localized and styled');
+$wpdb->rows[0]->status = 'succeeded';
 $_GET = [];
 ob_start();
 linka_nko_render_donations_admin_page();

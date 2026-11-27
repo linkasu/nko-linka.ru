@@ -1893,7 +1893,7 @@ function linka_nko_render_donations_admin_support_sections(): void
       <h2>Ежемесячные пожертвования</h2>
       <p>Активных ежемесячных: <?php echo esc_html((string) $active_subscriptions); ?>. Последние 50 подписок; фильтры аналитики к этому разделу не применяются.</p>
       <div class="linka-admin-scroll" tabindex="0" role="region" aria-label="Ежемесячные пожертвования">
-      <table class="widefat striped">
+        <table class="widefat striped linka-admin-subscriptions-table">
         <thead><tr><th>ID</th><th>Создано</th><th>Сумма</th><th>Статус</th><th>Следующее списание</th><th>Жертвователь</th><th>Email</th><th>Payment method</th></tr></thead>
         <tbody>
           <?php if ($subscriptions === []) : ?>

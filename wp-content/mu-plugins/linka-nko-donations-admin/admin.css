@@ -38,9 +38,16 @@
 .linka-donations-admin .linka-admin-scroll { overflow-x: auto; margin: 12px 0; max-height: 560px; }
 .linka-donations-admin table { margin-bottom: 24px; }
 .linka-donations-admin .linka-admin-scroll table { margin: 0; }
+.linka-donations-admin .linka-admin-payments-table { min-width: 1250px; }
+.linka-donations-admin .linka-admin-subscriptions-table { min-width: 1050px; }
+.linka-donations-admin .linka-admin-scroll th { white-space: nowrap; }
 .linka-donations-admin th, .linka-donations-admin td { vertical-align: top; overflow-wrap: anywhere; }
 .linka-donations-admin .linka-admin-money { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.linka-donations-admin .linka-admin-status { display: inline-block; background: #edf3f0; color: #285346; border-radius: 5px; padding: 2px 7px; }
+.linka-donations-admin .linka-admin-status { display: inline-block; background: #edf3f0; color: #285346; border-radius: 5px; padding: 2px 7px; white-space: nowrap; }
+.linka-donations-admin .linka-admin-status[data-status="failed"],
+.linka-donations-admin .linka-admin-status[data-status="canceled"] { background: #fbeeed; color: #8b3027; }
+.linka-donations-admin .linka-admin-status[data-status="pending"],
+.linka-donations-admin .linka-admin-status[data-status="waiting_for_capture"] { background: #fff4df; color: #775312; }
 .linka-donations-admin .linka-admin-empty { padding: 16px 20px; border-left: 3px solid var(--linka-accent); background: #edf3f0; }
 .linka-donations-admin .linka-admin-muted { color: var(--linka-muted); font-weight: 400; }
 .linka-donations-admin .linka-admin-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 18px 0 36px; }
