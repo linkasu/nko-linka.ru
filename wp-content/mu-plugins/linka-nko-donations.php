@@ -6,11 +6,12 @@
 require_once __DIR__ . '/linka-nko-recurring-state.php';
 require_once __DIR__ . '/linka-nko-retention.php';
 require_once __DIR__ . '/linka-nko-internal-auth.php';
+require_once __DIR__ . '/linka-nko-campaigns/payments.php';
 
 const LINKA_NKO_DONATION_AMOUNTS = [500, 1000, 3000, 5000];
 const LINKA_NKO_DONATION_MIN_AMOUNT = 100;
 const LINKA_NKO_DONATION_MAX_AMOUNT = 300000;
-const LINKA_NKO_DONATION_SCHEMA_VERSION = '20261008-1';
+const LINKA_NKO_DONATION_SCHEMA_VERSION = '20261203-campaigns-1';
 const LINKA_NKO_DONATION_MESSAGE_MAX_LENGTH = 500;
 const LINKA_NKO_DONATION_MESSAGE_CONSENT_VERSION = 'donation-message-2026-10-08';
 const LINKA_NKO_PRIVACY_VERSION = 'order-5-2026-08-19';
@@ -48,12 +49,24 @@ add_action('template_redirect', 'linka_nko_run_internal_recurring_path', 1);
 add_action('template_redirect', 'linka_nko_run_internal_donation_sync_path', 1);
 add_action('template_redirect', 'linka_nko_render_subscription_path');
 
-function linka_nko_render_donation_form(): string
+function linka_nko_render_donation_form($attributes = []): string
+{
+    if (is_array($attributes) && isset($attributes['campaign_id'])) {
+        return linka_nko_render_campaign_donation_form((int) $attributes['campaign_id']);
+    }
+    return linka_nko_render_donation_fields();
+}
+
+function linka_nko_render_donation_fields(?object $target = null): string
 {
     $shop_id = trim((string) getenv('YOOKASSA_SHOP_ID'));
     $secret_key = trim((string) getenv('YOOKASSA_SECRET_KEY'));
     $is_configured = $shop_id !== '' && $secret_key !== '';
     $recurring_enabled = linka_nko_recurring_enabled();
+    if ($target !== null) {
+        $is_configured = $is_configured && linka_nko_campaign_payments_enabled();
+        $recurring_enabled = false;
+    }
     $raw_status = $_GET['donation'] ?? '';
     $status = is_scalar($raw_status) ? sanitize_key((string) wp_unslash($raw_status)) : '';
 
@@ -73,8 +86,14 @@ function linka_nko_render_donation_form(): string
       <?php endif; ?>
 
       <form class="donation-form__form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-        <input type="hidden" name="action" value="linka_nko_create_donation">
-        <?php wp_nonce_field('linka_nko_create_donation', 'linka_nko_donation_nonce'); ?>
+        <input type="hidden" name="action" value="<?php echo $target !== null ? 'linka_nko_create_campaign_donation' : 'linka_nko_create_donation'; ?>">
+        <?php if ($target !== null) : ?>
+          <input type="hidden" name="campaign_id" value="<?php echo esc_attr((string) $target->campaign_id); ?>">
+          <input type="hidden" name="campaign_version" value="<?php echo esc_attr((string) $target->version); ?>">
+          <input type="hidden" name="campaign_offer_version" value="<?php echo esc_attr(linka_nko_campaign_offer_version()); ?>">
+          <p>Целевое пожертвование: <?php echo esc_html((string) $target->purpose); ?>. Принимаю условия сбора версии <?php echo esc_html((string) $target->version); ?> и оферты <?php echo esc_html(linka_nko_campaign_offer_version()); ?>.</p>
+        <?php endif; ?>
+        <?php wp_nonce_field($target !== null ? linka_nko_campaign_nonce_action((int) $target->campaign_id, (int) $target->version) : 'linka_nko_create_donation', 'linka_nko_donation_nonce'); ?>
 
         <?php if ($recurring_enabled) : ?>
           <fieldset class="donation-form__frequency">
@@ -92,7 +111,7 @@ function linka_nko_render_donation_form(): string
           <input type="hidden" name="donation_frequency" value="<?php echo esc_attr(LINKA_NKO_DONATION_FREQUENCY_ONE_TIME); ?>">
           <div class="donation-form__frequency-status" aria-label="Периодичность пожертвования">
             <strong>Разовое пожертвование</strong>
-            <span>Ежемесячные пожертвования появятся после подключения автоплатежей YooKassa.</span>
+            <span><?php echo $target !== null ? 'Целевые пожертвования принимаются только разово.' : 'Ежемесячные пожертвования появятся после подключения автоплатежей YooKassa.'; ?></span>
           </div>
         <?php endif; ?>
 
@@ -276,8 +295,17 @@ function linka_nko_render_subscription_details(object $subscription, string $tok
 
 function linka_nko_create_donation(): void
 {
-    if (!isset($_POST['linka_nko_donation_nonce']) || !wp_verify_nonce((string) $_POST['linka_nko_donation_nonce'], 'linka_nko_create_donation')) {
+    $target_request = linka_nko_scalar_string($_POST['action'] ?? '') === 'linka_nko_create_campaign_donation';
+    $campaign_id = $target_request ? linka_nko_campaign_positive_int($_POST['campaign_id'] ?? null) : null;
+    $campaign_version = $target_request ? linka_nko_campaign_positive_int($_POST['campaign_version'] ?? null) : null;
+    $nonce_action = $target_request ? linka_nko_campaign_nonce_action($campaign_id ?? 0, $campaign_version ?? 0) : 'linka_nko_create_donation';
+    if (!wp_verify_nonce(linka_nko_scalar_string($_POST['linka_nko_donation_nonce'] ?? ''), $nonce_action)) {
         wp_die('Некорректный запрос.', '', ['response' => 400]);
+    }
+    if ($target_request && (!$campaign_id || !$campaign_version || !linka_nko_campaign_payments_enabled()
+        || linka_nko_scalar_string($_POST['campaign_offer_version'] ?? '') !== linka_nko_campaign_offer_version()
+        || linka_nko_scalar_string($_POST['donation_frequency'] ?? '') !== LINKA_NKO_DONATION_FREQUENCY_ONE_TIME)) {
+        wp_die('Целевые платежи недоступны.', '', ['response' => 503]);
     }
 
     if (!linka_nko_yookassa_configured()) {
@@ -303,7 +331,16 @@ function linka_nko_create_donation(): void
     }
 
     global $wpdb;
-    $wpdb->query('START TRANSACTION');
+    if ($wpdb->query('START TRANSACTION') === false) {
+        wp_die('Не удалось подготовить платеж.', '', ['response' => 503]);
+    }
+    if ($target_request) {
+        $campaign = linka_nko_campaign_get($campaign_id, true);
+        if ($campaign === null || !linka_nko_campaign_can_receive($campaign) || (int) $campaign->version !== $campaign_version) {
+            $wpdb->query('ROLLBACK');
+            wp_die('Условия сбора изменились или сбор закрыт. Обновите страницу.', '', ['response' => 409]);
+        }
+    }
 
     $subscription_id = null;
     if ($frequency === LINKA_NKO_DONATION_FREQUENCY_MONTHLY) {
@@ -314,25 +351,41 @@ function linka_nko_create_donation(): void
         }
     }
 
-    $payment_id = linka_nko_insert_payment($amount, $donor_name, $donor_email, $frequency, $subscription_id, $message);
+    $target_fields = $target_request ? [
+        'campaign_id' => $campaign_id,
+        'campaign_version' => $campaign_version,
+        'campaign_goal_kopeks' => (int) $campaign->goal_kopeks,
+        'offer_version' => linka_nko_campaign_offer_version(),
+    ] : [];
+    $payment_id = linka_nko_insert_payment($amount, $donor_name, $donor_email, $frequency, $subscription_id, $message, $target_fields);
     if ($payment_id === null) {
         $wpdb->query('ROLLBACK');
         wp_die('Не удалось подготовить платеж. Попробуйте позже.', '', ['response' => 500]);
     }
-    $wpdb->query('COMMIT');
+    if ($wpdb->query('COMMIT') === false) {
+        $wpdb->query('ROLLBACK');
+        wp_die('Не удалось сохранить платеж.', '', ['response' => 503]);
+    }
 
     $local_payment = linka_nko_get_payment_by_id($payment_id);
     if ($local_payment === null || (string) $local_payment->idempotence_key === '') {
-        linka_nko_mark_payment_failed($payment_id, 'missing_idempotence_key');
+        if (!$target_request) {
+            linka_nko_mark_payment_failed($payment_id, 'missing_idempotence_key');
+        }
         wp_die('Не удалось подготовить платеж. Попробуйте позже.', '', ['response' => 500]);
     }
 
     $payload = linka_nko_build_yookassa_payload($amount, $donor_name, $donor_email, $frequency, $payment_id, $subscription_id);
+    if ($target_request) {
+        $payload = linka_nko_campaign_payment_payload($payload, $campaign_id, $campaign_version);
+    }
     $response = linka_nko_yookassa_request('POST', 'payments', $payload, 20, (string) $local_payment->idempotence_key);
 
     if (is_wp_error($response)) {
         error_log('YooKassa donation error: ' . $response->get_error_message());
-        linka_nko_mark_payment_failed($payment_id, 'request_error');
+        if (!$target_request) {
+            linka_nko_mark_payment_failed($payment_id, 'request_error');
+        }
         wp_die('Не удалось создать платеж. Попробуйте позже.', '', ['response' => 502]);
     }
 
@@ -340,11 +393,18 @@ function linka_nko_create_donation(): void
     $body = json_decode((string) wp_remote_retrieve_body($response), true);
     if ($status_code < 200 || $status_code >= 300 || !is_array($body)) {
         linka_nko_log_bad_yookassa_response($status_code, $body);
-        linka_nko_mark_payment_failed($payment_id, 'bad_response');
+        if (!$target_request) {
+            linka_nko_mark_payment_failed($payment_id, 'bad_response');
+        } elseif (linka_nko_campaign_definitive_rejection($status_code, $body)
+            && !linka_nko_campaign_mark_rejected($payment_id, $campaign_id)) {
+            wp_die('Не удалось сохранить результат платежа. Попробуйте позже.', '', ['response' => 503]);
+        }
         wp_die('Платежный провайдер вернул ошибку. Попробуйте позже.', '', ['response' => 502]);
     }
 
-    linka_nko_sync_verified_payment_from_yookassa($body, $payment_id);
+    if (!linka_nko_sync_verified_payment_from_yookassa($body, $payment_id)) {
+        wp_die('Не удалось подтвердить платеж. Попробуйте позже.', '', ['response' => 502]);
+    }
 
     $confirmation_url = $body['confirmation']['confirmation_url'] ?? '';
     if (!is_string($confirmation_url) || $confirmation_url === '') {
@@ -395,6 +455,12 @@ function linka_nko_yookassa_webhook(): void
     $raw_payment_id = is_array($notification['object'] ?? null) ? ($notification['object']['id'] ?? '') : '';
     $event = is_scalar($raw_event) ? (string) $raw_event : '';
     $payment_id = is_scalar($raw_payment_id) ? (string) $raw_payment_id : '';
+    if ($event === 'refund.succeeded') {
+        $ok = linka_nko_campaign_refund_webhook($payment_id);
+        status_header($ok ? 200 : 502);
+        echo $ok ? 'OK' : 'verification failed';
+        exit;
+    }
     if (!in_array($event, ['payment.succeeded', 'payment.canceled', 'payment.waiting_for_capture'], true) || $payment_id === '') {
         status_header(200);
         echo 'ignored';
@@ -410,8 +476,8 @@ function linka_nko_yookassa_webhook(): void
     }
 
     $payment = json_decode((string) wp_remote_retrieve_body($response), true);
-    $synced = true;
-    if (is_array($payment)) {
+    $synced = false;
+    if (is_array($payment) && ($payment['id'] ?? null) === $payment_id) {
         $synced = linka_nko_sync_verified_payment_from_yookassa($payment, null);
     }
     linka_nko_drain_fundraising_outbox();
@@ -467,8 +533,11 @@ function linka_nko_run_internal_donation_sync_path(): void
         wp_send_json(['ok' => false, 'error' => 'method not allowed'], 405);
     }
 
-    $sync = linka_nko_sync_successful_payments_from_yookassa();
-    $outbox = linka_nko_drain_fundraising_outbox();
+    $campaign_scope = linka_nko_scalar_string($_GET['scope'] ?? $_POST['scope'] ?? '') === 'campaigns';
+    $sync = $campaign_scope
+        ? linka_nko_campaign_reconcile()
+        : linka_nko_sync_successful_payments_from_yookassa();
+    $outbox = $campaign_scope ? [] : linka_nko_drain_fundraising_outbox();
     if (is_wp_error($sync)) {
         wp_send_json(['ok' => false, 'payments_synced' => false, 'fundraising_outbox' => $outbox], 502);
     }
@@ -855,10 +924,12 @@ function linka_nko_get_donation_amount(array $source): ?int
 {
     $selected = sanitize_text_field(linka_nko_scalar_string($source['donation_amount'] ?? ''));
     if ($selected === 'custom') {
-        $amount = (int) linka_nko_scalar_string($source['custom_amount'] ?? '0');
-    } else {
-        $amount = (int) $selected;
+        $selected = linka_nko_scalar_string($source['custom_amount'] ?? '');
     }
+    if (!preg_match('/^[1-9][0-9]{0,5}$/D', $selected)) {
+        return null;
+    }
+    $amount = (int) $selected;
 
     if ($amount < LINKA_NKO_DONATION_MIN_AMOUNT || $amount > LINKA_NKO_DONATION_MAX_AMOUNT) {
         return null;
@@ -926,6 +997,20 @@ function linka_nko_ensure_donation_schema(): void
     }
 
     global $wpdb;
+    $lock = 'linka_donation_schema_' . substr(hash('sha256', DB_NAME . ':' . $wpdb->prefix), 0, 32);
+    if ((string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 0)', $lock)) !== '1') {
+        return;
+    }
+    try {
+        linka_nko_upgrade_donation_schema();
+    } finally {
+        $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+    }
+}
+
+function linka_nko_upgrade_donation_schema(): void
+{
+    global $wpdb;
     $tables = linka_nko_donation_tables();
     $charset_collate = $wpdb->get_charset_collate();
 
@@ -934,6 +1019,13 @@ function linka_nko_ensure_donation_schema(): void
     dbDelta("CREATE TABLE {$tables['payments']} (
         id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
         subscription_id bigint(20) unsigned NULL,
+        campaign_id bigint(20) unsigned NULL,
+        campaign_version bigint(20) unsigned NULL,
+        campaign_goal_kopeks bigint(20) unsigned NULL,
+        campaign_income_kopeks bigint(20) unsigned NULL,
+        campaign_refunded_kopeks bigint(20) unsigned NOT NULL DEFAULT 0,
+        campaign_test tinyint(1) NULL,
+        campaign_reconciled_at datetime NULL,
         yookassa_payment_id varchar(80) NULL,
         idempotence_key char(36) NULL,
         amount_value decimal(12,2) NOT NULL,
@@ -963,6 +1055,7 @@ function linka_nko_ensure_donation_schema(): void
         UNIQUE KEY yookassa_payment_id (yookassa_payment_id),
         UNIQUE KEY idempotence_key (idempotence_key),
         KEY subscription_id (subscription_id),
+        KEY campaign_reconcile (campaign_id,campaign_reconciled_at,id),
         KEY status (status),
         KEY donor_email (donor_email)
     ) {$charset_collate};");
@@ -1045,7 +1138,9 @@ function linka_nko_ensure_donation_schema(): void
         return;
     }
 
-    update_option('linka_nko_donation_schema_version', LINKA_NKO_DONATION_SCHEMA_VERSION, false);
+    if (linka_nko_campaign_payment_columns_ready()) {
+        update_option('linka_nko_donation_schema_version', LINKA_NKO_DONATION_SCHEMA_VERSION, false);
+    }
 }
 
 function linka_nko_donation_tables(): array
@@ -1501,13 +1596,13 @@ function linka_nko_insert_subscription(int $amount, string $donor_name, string $
     return $inserted ? (int) $wpdb->insert_id : null;
 }
 
-function linka_nko_insert_payment(int $amount, string $donor_name, string $donor_email, string $frequency, ?int $subscription_id, string $message = ''): ?int
+function linka_nko_insert_payment(int $amount, string $donor_name, string $donor_email, string $frequency, ?int $subscription_id, string $message = '', array $campaign_fields = []): ?int
 {
     global $wpdb;
     $tables = linka_nko_donation_tables();
     $now = linka_nko_utc_now();
 
-    $inserted = $wpdb->insert($tables['payments'], [
+    $inserted = $wpdb->insert($tables['payments'], array_replace([
         'subscription_id' => $subscription_id,
         'idempotence_key' => wp_generate_uuid4(),
         'amount_value' => number_format($amount, 2, '.', ''),
@@ -1527,7 +1622,7 @@ function linka_nko_insert_payment(int $amount, string $donor_name, string $donor
         'consent_subject_hash' => linka_nko_consent_subject_hash($donor_email),
         'created_at' => $now,
         'updated_at' => $now,
-    ], ['%d', '%s', '%f', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s']);
+    ], $campaign_fields));
 
     if (!$inserted) {
         return null;
@@ -1587,14 +1682,23 @@ function linka_nko_migrate_separate_payment_acceptance_evidence(): bool
 function linka_nko_sync_verified_payment_from_yookassa(array $payment, ?int $fallback_local_payment_id): bool
 {
     global $wpdb;
+    $route = linka_nko_campaign_payment_route($payment, $fallback_local_payment_id);
+    if ($route !== null) {
+        return $route;
+    }
 
     $post_sync = [];
-    $wpdb->query('START TRANSACTION');
+    if ($wpdb->query('START TRANSACTION') === false) {
+        return false;
+    }
     if (!linka_nko_sync_payment_from_yookassa($payment, $fallback_local_payment_id, true, $post_sync)) {
         $wpdb->query('ROLLBACK');
         return false;
     }
-    $wpdb->query('COMMIT');
+    if ($wpdb->query('COMMIT') === false) {
+        $wpdb->query('ROLLBACK');
+        return false;
+    }
 
     return linka_nko_finalize_payment_sync($post_sync);
 }
@@ -1958,7 +2062,7 @@ function linka_nko_maybe_send_one_time_thank_you_email(int $payment_id): void
     global $wpdb;
     $tables = linka_nko_donation_tables();
     $payment = linka_nko_get_payment_by_id($payment_id);
-    if ($payment === null || (string) $payment->frequency !== LINKA_NKO_DONATION_FREQUENCY_ONE_TIME) {
+    if ($payment === null || !empty($payment->anonymized_at) || (string) $payment->frequency !== LINKA_NKO_DONATION_FREQUENCY_ONE_TIME) {
         return;
     }
 
@@ -1967,9 +2071,9 @@ function linka_nko_maybe_send_one_time_thank_you_email(int $payment_id): void
     }
 
     $now = linka_nko_utc_now();
+    $updated_at_sql = empty($payment->campaign_id) ? $wpdb->prepare(', updated_at = %s', $now) : '';
     $claimed = $wpdb->query($wpdb->prepare(
-        "UPDATE {$tables['payments']} SET thank_you_email_sent_at = %s, updated_at = %s WHERE id = %d AND thank_you_email_sent_at IS NULL",
-        $now,
+        "UPDATE {$tables['payments']} SET thank_you_email_sent_at = %s{$updated_at_sql} WHERE id = %d AND thank_you_email_sent_at IS NULL AND anonymized_at IS NULL AND status = 'succeeded'",
         $now,
         $payment_id
     ));
@@ -1978,10 +2082,11 @@ function linka_nko_maybe_send_one_time_thank_you_email(int $payment_id): void
     }
 
     if (!linka_nko_send_one_time_thank_you_email($payment)) {
-        $wpdb->update($tables['payments'], [
-            'thank_you_email_sent_at' => null,
-            'updated_at' => linka_nko_utc_now(),
-        ], ['id' => $payment_id], ['%s', '%s'], ['%d']);
+        $reset = ['thank_you_email_sent_at' => null];
+        if (empty($payment->campaign_id)) {
+            $reset['updated_at'] = linka_nko_utc_now();
+        }
+        $wpdb->update($tables['payments'], $reset, ['id' => $payment_id]);
         error_log('Donation thank-you email failed for payment ' . $payment_id);
     }
 }
@@ -1989,10 +2094,13 @@ function linka_nko_maybe_send_one_time_thank_you_email(int $payment_id): void
 function linka_nko_send_one_time_thank_you_email(object $payment): bool
 {
     $amount = linka_nko_format_amount((float) $payment->amount_value);
+    $purpose = empty($payment->campaign_id)
+        ? 'поддержка уставной деятельности АНО «Линка»'
+        : 'целевой сбор АНО «Линка» № ' . (int) $payment->campaign_id;
     $body = "Здравствуйте!\n\n"
         . "Спасибо за добровольное пожертвование в пользу АНО «Линка».\n\n"
         . "Сумма пожертвования: {$amount} ₽\n"
-        . "Назначение: поддержка уставной деятельности АНО «Линка»\n\n"
+        . "Назначение: {$purpose}\n\n"
         . "Ваш вклад помогает развивать доступную среду и поддерживать программы альтернативной и дополнительной коммуникации для людей с ОВЗ.\n\n"
         . "Пожертвование не является оплатой товаров, работ или услуг.\n\n"
         . "Если у вас есть вопросы или пожертвование было отправлено ошибочно, напишите нам: feedback@linka.su\n\n"
@@ -2503,11 +2611,13 @@ function linka_nko_mark_payment_failed(int $payment_id, string $reason): void
     $tables = linka_nko_donation_tables();
     $subscription_id = (int) $wpdb->get_var($wpdb->prepare("SELECT subscription_id FROM {$tables['payments']} WHERE id = %d", $payment_id));
 
-    $wpdb->update($tables['payments'], [
-        'status' => 'failed',
-        'cancellation_reason' => $reason,
-        'updated_at' => linka_nko_utc_now(),
-    ], ['id' => $payment_id], ['%s', '%s', '%s'], ['%d']);
+    $changed = $wpdb->query($wpdb->prepare(
+        "UPDATE {$tables['payments']} SET status = 'failed', cancellation_reason = %s, updated_at = %s WHERE id = %d AND status IN ('pending','waiting_for_capture')",
+        $reason, linka_nko_utc_now(), $payment_id
+    ));
+    if (!$changed) {
+        return;
+    }
 
     if ($subscription_id > 0) {
         $wpdb->query($wpdb->prepare(

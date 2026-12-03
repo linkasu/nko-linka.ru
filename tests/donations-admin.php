@@ -4,6 +4,7 @@ define('ABSPATH', __DIR__ . '/');
 function add_action(...$args): void {}
 function add_shortcode(...$args): void {}
 function wp_timezone(): DateTimeZone { return new DateTimeZone($GLOBALS['test_timezone'] ?? 'Europe/Berlin'); }
+function get_option($key) { return $GLOBALS['schema_version'] ?? LINKA_NKO_DONATION_SCHEMA_VERSION; }
 function wp_unslash($value) { return $value; }
 function current_user_can($cap): bool { return $GLOBALS['allowed'] ?? true; }
 function wp_die(...$args): void { throw new RuntimeException('forbidden', 403); }
@@ -43,7 +44,7 @@ check($filters['start'] === '2026-02-28' && $filters['end'] === '2026-03-29' && 
 foreach ([7, 30, 90] as $days) {
     check(count(linka_nko_donations_admin_filters(['dn_period' => (string) $days], $now)['days']) === $days, 'Preset length');
 }
-foreach (['dn_email', 'dn_status', 'dn_period', 'dn_start', 'dn_end', 'dn_page'] as $key) {
+foreach (['dn_email', 'dn_status', 'dn_period', 'dn_start', 'dn_end', 'dn_page', 'dn_campaign'] as $key) {
     invalid([$key => ['bad']]);
     invalid([$key => null]);
 }
@@ -116,6 +117,18 @@ class DonationsAdminDb
     }
 }
 $wpdb = new DonationsAdminDb();
+$campaign_filters = linka_nko_donations_admin_filters(['dn_campaign' => '42'], $now);
+linka_nko_donations_admin_data($campaign_filters);
+foreach ($wpdb->queries as $query) {
+    check(str_contains($query, 'campaign_id = 42'), 'Campaign filter applies to every analytics query');
+}
+invalid(['dn_campaign' => '0']);
+$GLOBALS['schema_version'] = 'old';
+$wpdb->queries = [];
+linka_nko_donations_admin_data($filters);
+check(!str_contains($wpdb->queries[1], 'campaign_id'), 'General admin analytics works during additive migration');
+unset($GLOBALS['schema_version']);
+$wpdb->queries = [];
 $data = linka_nko_donations_admin_data($filters);
 check($data['total'] === 30030 && $data['count'] === 2 && $data['average'] === 15015, 'Exact aggregate kopeks');
 check(count($data['daily']) === 30 && $data['daily']['2026-02-28'] === 0, 'Zero-filled days');
@@ -216,7 +229,8 @@ if (class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true))
             $this->db->exec("CREATE TABLE wp_linka_donation_payments (
                 id INTEGER PRIMARY KEY, amount_value DECIMAL(12,2), status TEXT, frequency TEXT,
                 created_at TEXT, paid_at TEXT, donor_name TEXT DEFAULT '', donor_email TEXT DEFAULT '',
-                donation_message TEXT, yookassa_payment_id TEXT, thank_you_email_sent_at TEXT, anonymized_at TEXT)");
+                donation_message TEXT, yookassa_payment_id TEXT, thank_you_email_sent_at TEXT, anonymized_at TEXT,
+                campaign_id INTEGER, campaign_income_kopeks INTEGER, campaign_refunded_kopeks INTEGER, campaign_test INTEGER)");
         }
         public function get_var($sql) { return $this->db->query($sql)->fetchColumn(); }
         public function get_results($sql) { return $this->db->query($sql)->fetchAll(PDO::FETCH_OBJ); }
@@ -235,5 +249,8 @@ if (class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true))
     check($data['daily'] === ['2026-03-29' => 30030] && $data['frequencies'] === ['one_time' => 10010, 'monthly' => 20020], 'SQL: daily and frequency totals agree');
     $data = linka_nko_donations_admin_data(linka_nko_donations_admin_filters($one_day + ['dn_status' => 'failed'], $now));
     check($data['total'] === 0 && $data['records'] === 1, 'SQL: failure filter returns no successful aggregate');
+    $wpdb->db->exec('UPDATE wp_linka_donation_payments SET campaign_id=42 WHERE id=1');
+    $data = linka_nko_donations_admin_data(linka_nko_donations_admin_filters($one_day + ['dn_campaign' => '42'], $now));
+    check($data['total'] === 10010 && $data['records'] === 1 && count($data['payments']) === 1, 'SQL: campaign filter isolates the chosen fund');
 }
 echo "donations-admin: ok\n";

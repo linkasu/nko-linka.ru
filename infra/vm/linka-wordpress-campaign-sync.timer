@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh campaign payments and refunds every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/5:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

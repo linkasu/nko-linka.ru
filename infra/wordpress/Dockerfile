@@ -14,6 +14,7 @@ COPY infra/wordpress/healthz.php /usr/src/wordpress/healthz.php
 COPY infra/wordpress/readyz.php /usr/src/wordpress/readyz.php
 COPY infra/wordpress/yandex_49728deba6030ada.html /usr/src/wordpress/yandex_49728deba6030ada.html
 COPY wp-content/ /usr/src/wordpress/wp-content/
+COPY infra/wordpress/apply-campaigns.sh infra/wordpress/campaign-pages.php infra/vm/linka-wordpress-campaign-sync.* /usr/local/share/linka-campaigns/
 
 RUN a2enmod rewrite \
     && a2enconf linka-nko-server-name \

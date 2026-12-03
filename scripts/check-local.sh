@@ -28,12 +28,19 @@ if command -v php >/dev/null 2>&1; then
   php tests/recurring-state.php
   php tests/donations-security.php
   php tests/donations-admin.php
+  for test in state admin payments public; do
+    php -d zend.assertions=1 "tests/campaign-$test.php"
+  done
   php tests/retention.php
   php tests/blue-green.php
   php tests/private-network-config.php
   php tests/registries.php
 else
   printf 'skip: php is not installed, PHP syntax checks were not run\n' >&2
+fi
+
+if command -v node >/dev/null 2>&1; then
+  node --test tests/campaign-public.test.mjs
 fi
 
 if command -v ruby >/dev/null 2>&1; then

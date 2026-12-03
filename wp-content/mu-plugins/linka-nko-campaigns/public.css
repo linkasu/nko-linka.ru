@@ -1,0 +1,26 @@
+.campaign-card {
+  border: 1px solid #c7cdd4;
+  border-radius: .5rem;
+  padding: 1.25rem;
+  margin-block: 1rem;
+}
+.campaign-card img,
+.campaign-single img {
+  max-width: 100%;
+  height: auto;
+}
+.campaign-note,
+[data-campaign-refresh] {
+  font-size: .95em;
+}
+[data-campaign-pending] {
+  font-weight: 600;
+}
+[data-campaign-id] [hidden] {
+  display: none !important;
+}
+.campaign-card a:focus-visible,
+.campaign-single a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}

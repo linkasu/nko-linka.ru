@@ -22,7 +22,7 @@ function linka_nko_donations_admin_assets(string $hook): void
 function linka_nko_donations_admin_filters(array $input, ?DateTimeImmutable $now = null): array
 {
     $values = [];
-    foreach (['email' => '', 'status' => '', 'period' => '30', 'start' => '', 'end' => '', 'page' => '1'] as $key => $default) {
+    foreach (['email' => '', 'status' => '', 'period' => '30', 'start' => '', 'end' => '', 'page' => '1', 'campaign' => ''] as $key => $default) {
         $value = array_key_exists('dn_' . $key, $input) ? $input['dn_' . $key] : $default;
         if (!is_string($value) || str_contains($value, "\0")) {
             throw new InvalidArgumentException('Параметры фильтра должны быть строками.');
@@ -41,6 +41,9 @@ function linka_nko_donations_admin_filters(array $input, ?DateTimeImmutable $now
     }
     if (!preg_match('/^[1-9][0-9]{0,8}$/D', $values['page'])) {
         throw new InvalidArgumentException('Некорректный номер страницы.');
+    }
+    if ($values['campaign'] !== '' && !filter_var($values['campaign'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+        throw new InvalidArgumentException('Укажите положительный ID целевого сбора.');
     }
     $timezone = wp_timezone();
     $today = ($now ?? new DateTimeImmutable('now', $timezone))->setTimezone($timezone)->setTime(0, 0);
@@ -115,6 +118,7 @@ function linka_nko_donations_admin_data(array $filters): array
     $effective = "CASE WHEN status = 'succeeded' THEN COALESCE(paid_at, created_at) ELSE created_at END";
     $where = "$effective >= %s AND $effective < %s";
     $args = [$filters['since'], $filters['until']];
+    $campaign_schema = get_option('linka_nko_donation_schema_version') === LINKA_NKO_DONATION_SCHEMA_VERSION;
     if ($filters['email'] !== '') {
         $where .= ' AND donor_email LIKE %s';
         $args[] = '%' . $wpdb->esc_like($filters['email']) . '%';
@@ -123,15 +127,23 @@ function linka_nko_donations_admin_data(array $filters): array
         $where .= ' AND status = %s';
         $args[] = $filters['status'];
     }
+    if ($filters['campaign'] !== '') {
+        if (!$campaign_schema) {
+            throw new RuntimeException('Обновляется учёт целевых сборов. Повторите попытку позже.');
+        }
+        $where .= ' AND campaign_id = %d';
+        $args[] = (int) $filters['campaign'];
+    }
     $count = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$tables['payments']} WHERE $where", ...$args));
     if ($wpdb->last_error !== '' || $count === null) {
         throw new RuntimeException('Не удалось загрузить локальные платежи. Повторите попытку позже.');
     }
     $pages = max(1, (int) ceil((int) $count / 25));
     $page = min($filters['page'], $pages);
+    $campaign_columns = $campaign_schema ? ', campaign_id, campaign_income_kopeks, campaign_refunded_kopeks, campaign_test' : '';
     $payments = $wpdb->get_results($wpdb->prepare(
         "SELECT id, $effective AS effective_at, amount_value, frequency, status, donor_name, donor_email,
-            donation_message, yookassa_payment_id, thank_you_email_sent_at, anonymized_at
+            donation_message, yookassa_payment_id, thank_you_email_sent_at, anonymized_at $campaign_columns
          FROM {$tables['payments']} WHERE $where ORDER BY effective_at DESC, id DESC LIMIT 25 OFFSET %d",
         ...array_merge($args, [($page - 1) * 25])
     ));
@@ -202,6 +214,7 @@ function linka_nko_donations_admin_filters_form(array $filters): void
     <form method="get" action="<?php echo esc_url(admin_url('admin.php')); ?>" class="linka-admin-filters" aria-label="Фильтры пожертвований">
       <input type="hidden" name="page" value="linka-nko-donations">
       <label>Email содержит<input type="search" name="dn_email" maxlength="190" value="<?php echo esc_attr($filters['email']); ?>" placeholder="Часть адреса"></label>
+      <label>ID целевого сбора<input type="number" min="1" step="1" name="dn_campaign" value="<?php echo esc_attr($filters['campaign']); ?>" placeholder="Все сборы"></label>
       <label>Статус<select name="dn_status">
         <?php foreach (['' => 'Все статусы', 'succeeded' => 'Успешен', 'pending' => 'Ожидает оплаты', 'waiting_for_capture' => 'Ожидает подтверждения', 'failed' => 'Ошибка', 'canceled' => 'Отменён'] as $value => $label) : ?>
           <option value="<?php echo esc_attr($value); ?>"<?php echo $filters['status'] === $value ? ' selected' : ''; ?>><?php echo esc_html($label); ?></option>
@@ -289,7 +302,15 @@ function linka_nko_donations_admin_analytics(array $filters): void
             <tr>
               <td><?php echo esc_html((string) $payment->id); ?></td>
               <td><?php echo esc_html(linka_nko_format_admin_datetime((string) $payment->effective_at)); ?></td>
-              <td class="linka-admin-money"><?php echo esc_html(linka_nko_donations_admin_money(linka_nko_donations_admin_kopeks((string) $payment->amount_value))); ?> ₽</td>
+              <td class="linka-admin-money"><?php echo esc_html(linka_nko_donations_admin_money(linka_nko_donations_admin_kopeks((string) $payment->amount_value))); ?> ₽
+                <?php if (!empty($payment->campaign_id)) : ?>
+                  <small>Сбор № <?php echo esc_html((string) $payment->campaign_id); ?>
+                    <?php if ($payment->status === 'succeeded' && (string) $payment->campaign_test === '0') : ?>
+                      · <?php echo $payment->campaign_income_kopeks === null ? 'сумма уточняется' : esc_html(linka_nko_donations_admin_money(max(0, (int) $payment->campaign_income_kopeks - (int) $payment->campaign_refunded_kopeks)) . ' ₽ к сбору'); ?>
+                    <?php endif; ?>
+                  </small>
+                <?php endif; ?>
+              </td>
               <td><?php echo esc_html(linka_nko_frequency_label((string) $payment->frequency)); ?></td>
               <td><span class="linka-admin-status" data-status="<?php echo esc_attr((string) $payment->status); ?>"><?php echo esc_html((string) $payment->status === 'waiting_for_capture' ? 'Ожидает подтверждения' : linka_nko_payment_status_label((string) $payment->status)); ?></span></td>
               <td><?php echo esc_html($anonymous ? 'обезличено' : ((string) $payment->donor_name ?: '—')); ?></td>
@@ -307,7 +328,7 @@ function linka_nko_donations_admin_analytics(array $filters): void
       <?php foreach ([$data['page'] - 1 => '← Назад', $data['page'] + 1 => 'Вперёд →'] as $page => $label) :
           if ($page < 1 || $page > $data['pages']) { continue; }
           $query = ['page' => 'linka-nko-donations', 'dn_page' => $page];
-          foreach (['email', 'status', 'period', 'start', 'end'] as $key) { $query['dn_' . $key] = $filters[$key]; }
+           foreach (['email', 'status', 'period', 'start', 'end', 'campaign'] as $key) { $query['dn_' . $key] = $filters[$key]; }
       ?>
         <a class="button" href="<?php echo esc_url(add_query_arg($query, admin_url('admin.php'))); ?>"><?php echo esc_html($label); ?></a>
       <?php endforeach; ?>

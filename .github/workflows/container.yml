@@ -38,6 +38,17 @@ jobs:
   build:
     needs: [license-scope]
     runs-on: ubuntu-latest
+    services:
+      campaign-db:
+        image: mariadb:11.4
+        ports:
+          - 127.0.0.1:33306:3306
+        env:
+          MARIADB_DATABASE: campaigns_ci
+          MARIADB_USER: campaign_test
+          MARIADB_PASSWORD: test_only
+          MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=3s --health-timeout=3s --health-retries=30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,6 +67,7 @@ jobs:
       - name: Smoke test
         run: |
           bash -n infra/wordpress/apply-donation-admin.sh
+          bash -n infra/wordpress/apply-campaigns.sh
           docker run --rm \
             ${{ env.LOCAL_IMAGE }} \
             php -l /usr/src/wordpress/wp-content/mu-plugins/linka-nko-donations.php
@@ -124,6 +136,19 @@ jobs:
           test "$readiness_status" = "503"
           test "$(tr -d '\n' < /tmp/readyz-body)" = '{"status":"not_ready"}'
           docker stop nko-linka-wordpress-smoke
+
+      - name: Campaign behavior and database integration
+        run: |
+          node --test tests/campaign-public.test.mjs
+          docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint sh "$LOCAL_IMAGE" -ec '
+            for test in state admin payments public; do php -d zend.assertions=1 "tests/campaign-$test.php"; done'
+          docker run --rm --network host \
+            -e WORDPRESS_DB_HOST=127.0.0.1:33306 -e WORDPRESS_DB_NAME=campaigns_ci \
+            -e WORDPRESS_DB_USER=campaign_test -e WORDPRESS_DB_PASSWORD=test_only \
+            -v "$PWD/tests:/tests:ro" --entrypoint sh "$LOCAL_IMAGE" -ec '
+            cp -a /usr/src/wordpress/. /var/www/html/
+            cp /var/www/html/wp-config-docker.php /var/www/html/wp-config.php
+            php -d zend.assertions=1 /tests/campaigns-integration.php'
 
       - name: Docker metadata
         if: github.event_name != 'pull_request' && needs.license-scope.outputs.deploy == 'true'

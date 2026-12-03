@@ -183,6 +183,10 @@ donations_security_assert(linka_nko_donation_message(str_repeat('x', 501)) === n
 donations_security_assert(linka_nko_donation_message(['unexpected']) === null, 'Array donation message was accepted');
 donations_security_assert(!linka_nko_message_consent_valid('Спасибо', false), 'Message accepted without separate consent');
 donations_security_assert(linka_nko_message_consent_valid('Спасибо', true) && linka_nko_message_consent_valid('', false), 'Valid message or empty optional message rejected');
+foreach (['100.9', '100oops', '1e3', '100,00', '-100', ['100']] as $invalid_amount) {
+    donations_security_assert(linka_nko_get_donation_amount(['donation_amount' => 'custom', 'custom_amount' => $invalid_amount]) === null, 'Non-whole donation amount was truncated and accepted');
+}
+donations_security_assert(linka_nko_get_donation_amount(['donation_amount' => 'custom', 'custom_amount' => '300000']) === 300000, 'Maximum whole RUB donation rejected');
 donations_security_assert(is_string($encrypted) && $encrypted !== '' && !str_contains($encrypted, $token), 'Management token was not encrypted');
 donations_security_assert(linka_nko_decrypt_subscription_token($encrypted) === $token, 'Management token could not be decrypted for retry');
 donations_security_assert(linka_nko_decrypt_subscription_token(substr($encrypted, 0, -2) . 'xx') === null, 'Corrupted management token ciphertext was accepted');
