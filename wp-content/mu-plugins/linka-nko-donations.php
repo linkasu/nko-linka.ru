@@ -16,7 +16,8 @@ const LINKA_NKO_DONATION_MESSAGE_MAX_LENGTH = 500;
 const LINKA_NKO_DONATION_MESSAGE_CONSENT_VERSION = 'donation-message-2026-10-08';
 const LINKA_NKO_PRIVACY_VERSION = 'order-5-2026-08-19';
 const LINKA_NKO_DONATION_CONSENT_VERSION = 'tracker-29-2026-08-24';
-const LINKA_NKO_DONATION_OFFER_VERSION = '2026-07-18';
+const LINKA_NKO_DONATION_OFFER_VERSION = '2026-12-04';
+const LINKA_NKO_DONATION_NONCE_ACTION = 'linka_nko_create_donation:' . LINKA_NKO_DONATION_OFFER_VERSION;
 const LINKA_NKO_DONATION_FREQUENCY_ONE_TIME = 'one_time';
 const LINKA_NKO_DONATION_FREQUENCY_MONTHLY = 'monthly';
 const LINKA_NKO_DONATION_SUBSCRIPTION_PATH = 'donation-subscription';
@@ -93,7 +94,7 @@ function linka_nko_render_donation_fields(?object $target = null): string
           <input type="hidden" name="campaign_offer_version" value="<?php echo esc_attr(linka_nko_campaign_offer_version()); ?>">
           <p>Целевое пожертвование: <?php echo esc_html((string) $target->purpose); ?>. Принимаю условия сбора версии <?php echo esc_html((string) $target->version); ?> и оферты <?php echo esc_html(linka_nko_campaign_offer_version()); ?>.</p>
         <?php endif; ?>
-        <?php wp_nonce_field($target !== null ? linka_nko_campaign_nonce_action((int) $target->campaign_id, (int) $target->version) : 'linka_nko_create_donation', 'linka_nko_donation_nonce'); ?>
+        <?php wp_nonce_field($target !== null ? linka_nko_campaign_nonce_action((int) $target->campaign_id, (int) $target->version) : LINKA_NKO_DONATION_NONCE_ACTION, 'linka_nko_donation_nonce'); ?>
 
         <?php if ($recurring_enabled) : ?>
           <fieldset class="donation-form__frequency">
@@ -298,9 +299,9 @@ function linka_nko_create_donation(): void
     $target_request = linka_nko_scalar_string($_POST['action'] ?? '') === 'linka_nko_create_campaign_donation';
     $campaign_id = $target_request ? linka_nko_campaign_positive_int($_POST['campaign_id'] ?? null) : null;
     $campaign_version = $target_request ? linka_nko_campaign_positive_int($_POST['campaign_version'] ?? null) : null;
-    $nonce_action = $target_request ? linka_nko_campaign_nonce_action($campaign_id ?? 0, $campaign_version ?? 0) : 'linka_nko_create_donation';
+    $nonce_action = $target_request ? linka_nko_campaign_nonce_action($campaign_id ?? 0, $campaign_version ?? 0) : LINKA_NKO_DONATION_NONCE_ACTION;
     if (!wp_verify_nonce(linka_nko_scalar_string($_POST['linka_nko_donation_nonce'] ?? ''), $nonce_action)) {
-        wp_die('Некорректный запрос.', '', ['response' => 400]);
+        wp_die('Обновите страницу пожертвования и проверьте условия перед оплатой.', '', ['response' => 400]);
     }
     if ($target_request && (!$campaign_id || !$campaign_version || !linka_nko_campaign_payments_enabled()
         || linka_nko_scalar_string($_POST['campaign_offer_version'] ?? '') !== linka_nko_campaign_offer_version()

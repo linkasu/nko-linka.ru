@@ -26,6 +26,10 @@ for file in "${files[@]}"; do
   grep -Fqx "$desired  $file" SHA256SUMS
   case "$file" in *.php) docker exec -i "$container" php -l < "$file" >/dev/null;; esac
   current=$(docker exec "$container" sh -ec 'if test -f "$1"; then sha256sum "$1" | cut -d" " -f1; else echo absent; fi' sh "$root/$file")
+  # The first campaign release is also a valid starting point for the offer update.
+  if [[ "$file" == mu-plugins/linka-nko-donations.php && "$current" == 46dc64e70786f937f0cc51bc2278b64a1cd3f069e32a022b8bfdbe0d98e0bcd6 ]]; then
+    continue
+  fi
   case "$file" in
     mu-plugins/linka-nko-donations.php)       prior=7d637de8ac3266bc101886d078bd210c0f70c1d5bdbec4fb268c2aba36e35b43 ;;
     mu-plugins/linka-nko-donations-admin.php) prior=c5136f119c12c847b1d008231d0c1ee87b17a6cf3d443c90eb0e179a0e456ba9 ;;
