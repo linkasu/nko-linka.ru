@@ -63,6 +63,13 @@
     state.textContent = label;
     node.querySelector('[data-campaign-refresh]').textContent = changed ? label : '';
     if (item.state === 'closed' || !item.payments_enabled) removeForm(node);
+    const note = node.querySelector('[data-campaign-payment-note]');
+    if (note) {
+      note.hidden = item.state === 'closed' || !!node.querySelector('[data-campaign-form]');
+      note.textContent = item.payments_enabled
+        ? 'Обновите страницу, чтобы открыть форму пожертвования.'
+        : 'Приём пожертвований в этот сбор пока недоступен.';
+    }
   };
   let busy = false;
   let failures = 0;

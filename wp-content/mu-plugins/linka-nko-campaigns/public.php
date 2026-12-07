@@ -71,8 +71,12 @@ function linka_nko_campaign_public_summary(int $id, object $campaign, ?array $to
     $html .= '<p class="campaign-note">Чистая сумма после комиссий и возвратов.</p>';
     $html .= '<p data-campaign-pending' . (empty($total['pending_income']) ? ' hidden' : '') . '>Есть поступления, ожидающие учёта.</p>';
     $html .= '<p data-campaign-refresh role="status" aria-live="polite">' . ($total === null ? 'Данные о поступлениях временно недоступны.' : '') . '</p>';
-    if ($show_form && $total !== null && $campaign->state === 'active' && linka_nko_campaign_payments_enabled()) {
-        $html .= '<div data-campaign-form>' . linka_nko_render_campaign_donation_form($id) . '</div>';
+    if ($show_form && $campaign->state === 'active') {
+        $form = $total !== null && linka_nko_campaign_payments_enabled() ? linka_nko_render_campaign_donation_form($id) : '';
+        if ($form !== '') {
+            $html .= '<details data-campaign-form><summary class="button">Сделать пожертвование</summary>' . $form . '</details>';
+        }
+        $html .= '<p data-campaign-payment-note' . ($form !== '' ? ' hidden' : '') . '>Приём пожертвований в этот сбор пока недоступен.</p>';
     }
     return $html . '</div>';
 }

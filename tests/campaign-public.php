@@ -97,7 +97,9 @@ check(str_contains($html, '<progress') && str_contains($html, 'aria-label="Пр�
 check(str_contains(linka_nko_campaigns_shortcode(''), 'Title 1'), 'WordPress empty shortcode attributes');
 $single = linka_nko_campaign_public_summary(1, $GLOBALS['rows'][1], ['collected_kopeks' => 12345, 'pending_income' => false], true);
 check(str_contains($single, 'FORM-1'), 'Single page may render enabled active form');
+check(str_contains($single, '<details data-campaign-form>') && str_contains($single, 'data-campaign-payment-note hidden'), 'Enabled campaign has an accessible donation control');
 $GLOBALS['offer_approved'] = false;
+check(str_contains(linka_nko_campaign_public_summary(1, $GLOBALS['rows'][1], ['collected_kopeks' => 0, 'pending_income' => false], true), '<p data-campaign-payment-note>'), 'Explain missing payment form on the campaign page');
 check(!str_contains(linka_nko_campaign_public_summary(1, $GLOBALS['rows'][1], ['collected_kopeks' => 0, 'pending_income' => false], true), 'FORM-'), 'Shared offer/payment gate disables form');
 check(linka_nko_campaign_public_rest(new CampaignRequest(['1']))->data['campaigns'][0]['payments_enabled'] === false, 'Shared offer/payment gate in JSON');
 $GLOBALS['offer_approved'] = true;

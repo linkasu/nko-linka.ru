@@ -26,6 +26,10 @@ for file in "${files[@]}"; do
   grep -Fqx "$desired  $file" SHA256SUMS
   case "$file" in *.php) docker exec -i "$container" php -l < "$file" >/dev/null;; esac
   current=$(docker exec "$container" sh -ec 'if test -f "$1"; then sha256sum "$1" | cut -d" " -f1; else echo absent; fi' sh "$root/$file")
+  # A verified file from the currently selected release is safe to upgrade.
+  if [[ -f /srv/linka/campaigns/current/SHA256SUMS ]] && grep -Fqx "$current  $file" /srv/linka/campaigns/current/SHA256SUMS; then
+    continue
+  fi
   # The first campaign release is also a valid starting point for the offer update.
   if [[ "$file" == mu-plugins/linka-nko-donations.php && "$current" == 46dc64e70786f937f0cc51bc2278b64a1cd3f069e32a022b8bfdbe0d98e0bcd6 ]]; then
     continue
