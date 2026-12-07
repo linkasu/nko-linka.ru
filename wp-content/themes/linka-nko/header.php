@@ -10,7 +10,8 @@
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="<?php echo esc_url(home_url('/')); ?>">АНО «Линка»</a>
-    <nav class="main-nav" aria-label="Главное меню">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" hidden><span aria-hidden="true">☰</span> Меню</button>
+    <nav id="primary-navigation" class="main-nav" aria-label="Главное меню">
       <?php
       wp_nav_menu([
           'theme_location' => 'primary',
@@ -21,3 +22,19 @@
     </nav>
   </div>
 </header>
+<script>
+(() => {
+  const nav = document.getElementById('primary-navigation');
+  const button = nav.previousElementSibling;
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+  });
+  nav.closest('header').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && button.offsetWidth && button.getAttribute('aria-expanded') === 'true') {
+      button.setAttribute('aria-expanded', 'false');
+      button.focus();
+    }
+  });
+})();
+</script>

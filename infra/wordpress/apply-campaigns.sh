@@ -16,6 +16,8 @@ files=(
   mu-plugins/linka-nko-campaigns/*.js
   mu-plugins/linka-nko-campaigns/public.css
   themes/linka-nko/single-linka_campaign.php
+  themes/linka-nko/style.css
+  themes/linka-nko/header.php
   mu-plugins/linka-nko-donations.php
   mu-plugins/linka-nko-campaigns.php
   mu-plugins/linka-nko-donations-admin.php
@@ -37,6 +39,8 @@ for file in "${files[@]}"; do
   case "$file" in
     mu-plugins/linka-nko-donations.php)       prior=7d637de8ac3266bc101886d078bd210c0f70c1d5bdbec4fb268c2aba36e35b43 ;;
     mu-plugins/linka-nko-donations-admin.php) prior=c5136f119c12c847b1d008231d0c1ee87b17a6cf3d443c90eb0e179a0e456ba9 ;;
+    themes/linka-nko/style.css) prior=11e679d613ce7364674453feee896410009eb854a0e463c80a963bca3c28d54b ;;
+    themes/linka-nko/header.php) prior=5f4720f0b952c419c7f0bcd3e4ea027e292771c70114bd055661563d54970a63 ;;
     *) prior=absent ;;
   esac
   [[ "$current" == "$prior" || "$current" == "$desired" ]] || {

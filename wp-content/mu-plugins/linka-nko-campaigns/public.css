@@ -66,14 +66,6 @@
 .campaign-story { max-width: 68ch; margin-block: 2rem; }
 .campaign-story dd { margin: .25rem 0 1rem; }
 @media (max-width: 700px) {
-  .single-linka_campaign .site-header .wrap { align-items: flex-start; gap: .5rem; }
-  .single-linka_campaign .main-nav { width: 100%; }
-  .single-linka_campaign .main-nav ul {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: .25rem .85rem;
-    font-size: .9rem;
-  }
   .campaign-hero { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
   .campaign-single .campaign-cover { justify-self: center; max-width: 18rem; }
 }
