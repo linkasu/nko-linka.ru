@@ -25,12 +25,20 @@ if [[ "$mode" == --check ]]; then
   echo 'Newyear file checks passed'
   exit
 fi
-# Dependencies first; WordPress discovers the root entry point last.
-for file in "${files[@]}" mu-plugins/linka-newyear.php; do
-  if [[ "$file" == mu-plugins/linka-newyear.php && "${entry_done:-0}" == 0 ]]; then
-    entry_done=1
-    continue
-  fi
+# Versioned static resources first, then shared PHP before its callers.
+install_order=()
+for file in "${files[@]}"; do
+  case "$file" in *.php) ;; *) install_order+=("$file") ;; esac
+done
+install_order+=(mu-plugins/linka-newyear/core.php)
+for file in "${files[@]}"; do
+  case "$file" in
+    mu-plugins/linka-newyear.php|mu-plugins/linka-newyear/core.php) ;;
+    *.php) install_order+=("$file") ;;
+  esac
+done
+install_order+=(mu-plugins/linka-newyear.php)
+for file in "${install_order[@]}"; do
   docker exec -i linka-wordpress-vm sh -ec '
     mkdir -p "$(dirname "$1")"
     temp=$(mktemp "$1.pending.XXXXXX")

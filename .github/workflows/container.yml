@@ -146,6 +146,7 @@ jobs:
             php tests/newyear.php'
           node --check wp-content/mu-plugins/linka-newyear/site.js
           node --check wp-content/mu-plugins/linka-newyear/form.js
+          node --check tests/newyear-form.browser.js
           node --test tests/campaign-public.test.mjs
           docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint sh "$LOCAL_IMAGE" -ec '
             for test in state admin payments public; do php -d zend.assertions=1 "tests/campaign-$test.php"; done'

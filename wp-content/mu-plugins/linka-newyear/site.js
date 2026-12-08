@@ -46,7 +46,7 @@
     const message = event.data;
     if (!message || message.type !== 'linka-newyear-height') return;
     if (typeof message.height !== 'number' || !Number.isFinite(message.height)) return;
-    iframe.style.height = `${Math.ceil(Math.min(6000, Math.max(400, message.height)))}px`;
+    iframe.style.height = `${Math.ceil(Math.min(6000, Math.max(120, message.height)))}px`;
   });
 
   const track = (event) => {

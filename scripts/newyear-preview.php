@@ -11,6 +11,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $root = dirname(__DIR__);
 $base = 'http://127.0.0.1:8088';
+if ($path === '/tests/newyear-form.browser.js') {
+    header('Content-Type: text/javascript');
+    echo file_get_contents($root . '/tests/newyear-form.browser.js');
+    return;
+}
 if (str_starts_with($path, '/wp-content/mu-plugins/linka-newyear/') && is_file($root . $path)) {
     if (str_ends_with($path, '.js')) {
         header('Content-Type: text/javascript');
@@ -25,7 +30,11 @@ function add_shortcode(...$args) {}
 function content_url($path) { return 'http://127.0.0.1:8088/wp-content' . $path; }
 function home_url($path) { return 'http://127.0.0.1:8088' . $path; }
 function admin_url($path) { return home_url('/' . $path); }
-function get_option($key, $default = false) { return $default; }
+function get_option($key, $default = false) {
+    return $key === 'linka_newyear_settings'
+        ? ['total' => '320000', 'goal' => '1500000', 'total_date' => '2026-12-08']
+        : $default;
+}
 function esc_attr($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
 function esc_html($value) { return esc_attr($value); }
 function esc_url($value) { return esc_attr($value); }

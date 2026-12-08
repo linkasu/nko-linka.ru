@@ -15,6 +15,12 @@ foreach (['email@example.test', 'https://example.test', '<script>', 'arbitrary t
     ny_check(linka_newyear_utm(['utm_source' => $bad]) === [], 'Rejected free-text or array UTM.');
 }
 ny_check(linka_newyear_settings()['total'] === '', 'An unverified zero must not be published.');
+ny_check(linka_newyear_progress(['total' => '320000', 'goal' => '1500000']) === ['collected' => '320 000', 'goal' => '1 500 000', 'percent' => 21], 'Confirmed campaign progress must match the reference.');
+ny_check(linka_newyear_progress(['total' => '1600000', 'goal' => '1500000'])['percent'] === 100, 'Progress must not overflow its track.');
+ny_check(linka_newyear_progress(['total' => '0', 'goal' => '1500000'])['percent'] === 0, 'An explicitly verified zero is valid.');
+foreach ([['total' => '', 'goal' => '1500000'], ['total' => '320000', 'goal' => '0'], ['total' => '320000', 'goal' => ''], ['total' => '-1', 'goal' => '100'], ['total' => [], 'goal' => '100']] as $invalid) {
+    ny_check(linka_newyear_progress($invalid) === null, 'Unverified or invalid progress must remain hidden.');
+}
 ny_check(linka_newyear_amounts('500, 1000, 2000, 3000, 5000') === [500, 1000, 2000, 3000, 5000], 'Approved presets must be editable.');
 foreach (['99,1000', '1000,300001', '1000,1000', '500,2000', '1000,1e3'] as $bad) {
     ny_check(linka_newyear_amounts($bad) === null, 'Invalid or ambiguous presets accepted.');

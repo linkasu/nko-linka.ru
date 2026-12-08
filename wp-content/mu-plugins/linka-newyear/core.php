@@ -6,11 +6,27 @@ if (!defined('ABSPATH')) {
 function linka_newyear_settings(): array
 {
     return array_replace([
-        'seasonal' => true, 'total' => '', 'total_date' => '',
+        'seasonal' => true, 'total' => '', 'total_date' => '', 'goal' => '',
         'hero' => '', 'people' => '', 'screen' => '',
-        'hero_scale' => 1, 'hero_x' => 50, 'hero_y' => 50,
+        'hero_scale' => 1, 'hero_x' => 50, 'hero_y' => 0,
         'copy' => [], 'amounts' => [500, 1000, 2000, 3000, 5000],
     ], (array) get_option('linka_newyear_settings', []));
+}
+
+function linka_newyear_progress(array $settings): ?array
+{
+    $total = $settings['total'] ?? '';
+    $goal = $settings['goal'] ?? '';
+    if (!is_string($total) || !is_string($goal)
+        || !preg_match('/^(0|[1-9][0-9]{0,8})$/D', $total)
+        || !preg_match('/^[1-9][0-9]{0,8}$/D', $goal)) {
+        return null;
+    }
+    return [
+        'collected' => number_format((int) $total, 0, ',', ' '),
+        'goal' => number_format((int) $goal, 0, ',', ' '),
+        'percent' => min(100, (int) floor((int) $total * 100 / (int) $goal)),
+    ];
 }
 
 function linka_newyear_amounts(string $input): ?array
@@ -163,12 +179,13 @@ function linka_newyear_document_start(string $title): void
     $url = linka_newyear_assets();
     echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
     echo '<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>' . esc_html($title) . '</title>';
-    echo '<link rel="stylesheet" href="' . esc_url($url . '/form.css?v=20261208') . '"></head><body>';
+    echo '<link rel="stylesheet" href="' . esc_url($url . '/form.css?v=20261208-nina') . '"></head><body>';
 }
 
 function linka_newyear_html(): string
 {
     $settings = linka_newyear_settings();
+    $settings['progress'] = linka_newyear_progress($settings);
     $settings['total'] = $settings['total'] !== '' ? number_format((float) $settings['total'], 0, ',', ' ') : null;
     $base_url = 'https://newyear.nkolinka.ru';
     // Same-origin fonts on the public landing; the embedded form stays on nkolinka.ru.
@@ -231,7 +248,7 @@ function linka_newyear_route(): void
         header("Content-Security-Policy: frame-ancestors 'self' https://newyear.nkolinka.ru");
         linka_newyear_document_start('Поддержать LINKa');
         echo linka_nko_render_donation_fields(null, true);
-        echo '<script src="' . esc_url(linka_newyear_assets() . '/form.js?v=20261208') . '" defer></script></body></html>';
+        echo '<script src="' . esc_url(linka_newyear_assets() . '/form.js?v=20261208-nina') . '" defer></script></body></html>';
     } else {
         header("Content-Security-Policy: frame-ancestors 'none'");
         linka_newyear_result();

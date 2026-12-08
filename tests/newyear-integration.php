@@ -46,6 +46,15 @@ foreach ([99, 300001] as $amount) {
 foreach ([100, 2000, 300000] as $amount) {
     ny_check(linka_nko_get_donation_amount(['donation_amount' => 'custom', 'custom_amount' => (string) $amount]) === $amount, 'Valid amount rejected.');
 }
+update_option('linka_newyear_settings', ['seasonal' => true, 'total' => '320000', 'goal' => '1500000', 'total_date' => '2026-12-08'], false);
+$html = linka_newyear_html();
+ny_check(str_contains($html, 'aria-valuenow="21"') && str_contains($html, '320 000') && str_contains($html, '1 500 000'), 'Confirmed goal and net total must render as 21 percent.');
+update_option('linka_newyear_settings', ['seasonal' => true, 'total' => '320000', 'goal' => '', 'total_date' => '2026-12-08'], false);
+$html = linka_newyear_html();
+ny_check(!str_contains($html, 'role="progressbar"') && str_contains($html, '320 000'), 'Removing the goal must retain a verified total without a progress bar.');
+update_option('linka_newyear_settings', ['seasonal' => false, 'total' => '320000', 'goal' => '1500000', 'total_date' => '2026-12-08'], false);
+$html = linka_newyear_html();
+ny_check(!str_contains($html, 'role="progressbar"') && str_contains($html, 'Новогодняя кампания: поступило на'), 'Evergreen mode must keep the historical total separate.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);
 $_SERVER['REQUEST_METHOD'] = 'GET';
 wp_set_current_user(get_user_by('login', 'campaign_admin')->ID);
