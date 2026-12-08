@@ -60,7 +60,7 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 </defs>
 </svg>
 <header class="site-header wrap">
-<a class="wordmark" href="<?php echo esc_url($base_url . '/'); ?>" aria-label="LINKa — на главную">LINK<span>a</span><small>технологии общения</small></a>
+<a class="wordmark" href="<?php echo esc_url($base_url . '/'); ?>">LINK<span>a</span><small>технологии общения</small></a>
 <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation">Меню <span aria-hidden="true">☰</span></button>
 <nav id="navigation" aria-label="Основная навигация">
 <a href="#about">О кампании</a><a href="#technology">Наши технологии</a><a href="#results">Наши результаты</a><a href="#donate">Как помочь</a>
@@ -176,7 +176,7 @@ foreach ($wishes as $index => $wish) : ?>
 </main>
 <footer class="site-footer">
 <div class="wrap footer-grid">
-<div><a class="wordmark" href="https://nkolinka.ru/" aria-label="Официальный сайт LINKa">LINK<span>a</span><small>технологии общения</small></a><p class="legal-name">Автономная некоммерческая организация в сфере развития доступной среды и повышения коммуникативных навыков людей с ОВЗ «Линка»</p><a href="mailto:feedback@linka.su">feedback@linka.su</a><p class="cancellation-info">Отключить ежемесячные пожертвования можно самостоятельно по защищённой ссылке в письме на вашу электронную почту.</p></div>
+<div><a class="wordmark" href="https://nkolinka.ru/">LINK<span>a</span><small>технологии общения</small></a><p class="legal-name">Автономная некоммерческая организация в сфере развития доступной среды и повышения коммуникативных навыков людей с ОВЗ «Линка»</p><a href="mailto:feedback@linka.su">feedback@linka.su</a><p class="cancellation-info">Отключить ежемесячные пожертвования можно самостоятельно по защищённой ссылке в письме на вашу электронную почту.</p></div>
 <div class="footer-links"><a href="https://nkolinka.ru/">Основной сайт LINKa</a><a href="https://nkolinka.ru/donation-offer/">Оферта о добровольном пожертвовании</a><a href="https://nkolinka.ru/donation-consent/">Согласие на обработку персональных данных</a><a href="https://nkolinka.ru/privacy-policy/">Политика обработки персональных данных</a><a href="https://nkolinka.ru/requisites/">Реквизиты</a><a href="https://nkolinka.ru/reports/">Отчёты</a></div>
 <div class="footer-registration"><p>ОГРН 1267800046975<br>ИНН 7840128432 · КПП 784001001<br><span>© LINKa, 2026</span></p><p><a href="https://vk.ru/club82453180" target="_blank" rel="noopener noreferrer">LINKa ВКонтакте ↗</a></p><p>Обезличенные счётчики помогают понять, откуда узнают о кампании. Данные жертвователей в них не передаются.</p></div>
 </div>
