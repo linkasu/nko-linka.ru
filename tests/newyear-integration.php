@@ -47,4 +47,16 @@ foreach ([100, 2000, 300000] as $amount) {
     ny_check(linka_nko_get_donation_amount(['donation_amount' => 'custom', 'custom_amount' => (string) $amount]) === $amount, 'Valid amount rejected.');
 }
 update_option('linka_newyear_settings', ['seasonal' => true], false);
+$_SERVER['REQUEST_METHOD'] = 'GET';
+wp_set_current_user(get_user_by('login', 'campaign_admin')->ID);
+ob_start();
+linka_newyear_admin();
+$admin = ob_get_clean();
+ny_check($wpdb->last_error === '' && str_contains($admin, 'newyear-2026') && str_contains($admin, 'evergreen'), 'Admin accounting must show historical and current sources.');
+update_option('linka_newyear_settings', ['seasonal' => true, 'copy' => [
+    hash('sha256', 'Поэтому сейчас нам очень нужна ваша поддержка!') => 'Тест <script>alert(1)</script>',
+]], false);
+$html = linka_newyear_html();
+ny_check(str_contains($html, '&lt;script&gt;') && !str_contains($html, '<script>alert(1)</script>'), 'Edited copy must remain text, not executable markup.');
+update_option('linka_newyear_settings', ['seasonal' => true], false);
 echo "Newyear WordPress integration checks passed\n";

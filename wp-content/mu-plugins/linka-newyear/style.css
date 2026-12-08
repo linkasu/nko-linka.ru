@@ -301,4 +301,15 @@ em{font-weight:400;color:var(--burgundy)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}.button:hover{transform:none}}
 @media(max-width:600px){.letter-sprig{right:24px}}
+@media(max-width:600px){
+  .hero-sprig{right:-10px}
+  .wish-notes{margin-inline:-8px;padding-inline:0;gap:38px 12px}
+  .wish-string{left:0;width:100%}
+  .wish-note{padding-inline:8px;min-height:230px}
+  .wish-note p{font-size:clamp(19px,6vw,24px);line-height:1.2;hyphens:none;overflow-wrap:normal}
+}
+@media(min-width:601px) and (max-width:1100px){
+  .hero-sprig{width:140px;height:150px;right:4px}
+  .letter-sprig{width:130px;height:140px;right:20px}
+}
 body[data-seasonal="false"] .note-bow,body[data-seasonal="false"] .wish-string,body[data-seasonal="false"] .hero-star,body[data-seasonal="false"] .farewell>.star{display:none}

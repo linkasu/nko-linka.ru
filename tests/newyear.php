@@ -15,6 +15,8 @@ foreach (['email@example.test', 'https://example.test', '<script>', 'arbitrary t
     ny_check(linka_newyear_utm(['utm_source' => $bad]) === [], 'Rejected free-text or array UTM.');
 }
 ny_check(linka_newyear_settings()['total'] === '', 'An unverified zero must not be published.');
+ny_check(linka_newyear_photo_style(['hero_x' => 0, 'hero_y' => 100, 'hero_scale' => 2], 'hero') === 'object-position:0% 100%;transform:scale(2);transform-origin:0% 100%', 'Zoom must preserve the chosen focal point.');
+ny_check(linka_newyear_photo_style(['hero_x' => -50, 'hero_y' => 999, 'hero_scale' => 90], 'hero') === 'object-position:0% 100%;transform:scale(2);transform-origin:0% 100%', 'Photo controls must stay within safe bounds.');
 ny_check(linka_newyear_result_key(1) !== linka_newyear_result_key(2), 'Result keys must bind one payment.');
 $payload = ['confirmation' => ['return_url' => 'existing'], 'metadata' => ['purpose' => 'statutory_voluntary_donation']];
 ny_check(linka_newyear_payment_payload($payload, 42, []) === $payload, 'Existing payment flow changed.');

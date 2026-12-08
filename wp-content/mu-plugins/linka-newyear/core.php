@@ -18,6 +18,14 @@ function linka_newyear_assets(): string
     return content_url('/mu-plugins/linka-newyear');
 }
 
+function linka_newyear_photo_style(array $settings, string $photo): string
+{
+    $x = max(0, min(100, (int) ($settings[$photo . '_x'] ?? 50)));
+    $y = max(0, min(100, (int) ($settings[$photo . '_y'] ?? 50)));
+    $scale = max(1, min(2, (float) ($settings[$photo . '_scale'] ?? 1)));
+    return "object-position:{$x}% {$y}%;transform:scale({$scale});transform-origin:{$x}% {$y}%";
+}
+
 function linka_newyear_tables(): array
 {
     global $wpdb;
