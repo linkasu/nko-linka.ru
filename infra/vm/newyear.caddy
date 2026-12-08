@@ -2,6 +2,13 @@ newyear.nkolinka.ru {
 	tls /etc/linka/newyear-tls/current/fullchain.pem /etc/linka/newyear-tls/current/private-key.pem
 	header Referrer-Policy no-referrer
 	header X-Content-Type-Options nosniff
+	@assets path_regexp newyearAsset ^/wp-content/mu-plugins/linka-newyear/(style[.]css|site[.]js|assets/[a-zA-Z0-9_/-]+[.](woff2|webp|jpg|svg))$
+	handle @assets {
+		reverse_proxy 127.0.0.1:8090 {
+			header_up Host nkolinka.ru
+			header_up X-Forwarded-Proto https
+		}
+	}
 	@landing path /
 	handle @landing {
 		rewrite * /newyear/

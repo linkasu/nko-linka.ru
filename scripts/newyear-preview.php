@@ -47,5 +47,5 @@ if ($path === '/newyear-event/') {
     echo linka_nko_render_donation_fields(null, true);
     echo '<script src="' . content_url('/mu-plugins/linka-newyear/form.js') . '" defer></script></body></html>';
 } else {
-    echo linka_newyear_html();
+    echo str_replace('https://newyear.nkolinka.ru', $base, linka_newyear_html());
 }

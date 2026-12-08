@@ -19,14 +19,18 @@ function linka_newyear_admin(): void
         $input = wp_unslash($_POST);
         $total = is_string($input['total'] ?? null) ? trim($input['total']) : '';
         $date = is_string($input['total_date'] ?? null) ? $input['total_date'] : '';
+        $amounts = linka_newyear_amounts(is_string($input['amounts'] ?? null) ? $input['amounts'] : '');
         $valid_date = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-        if ($total !== '' && (!preg_match('/^(0|[1-9][0-9]{0,8})$/D', $total)
+        if ($amounts === null) {
+            echo '<div class="notice notice-error"><p>Укажите до 8 разных целых сумм от 100 до 300 000 ₽ через запятую. Включите 1000 ₽ — сумму по умолчанию.</p></div>';
+        } elseif ($total !== '' && (!preg_match('/^(0|[1-9][0-9]{0,8})$/D', $total)
             || !$valid_date || $valid_date->format('Y-m-d') !== $date || $date > gmdate('Y-m-d'))) {
             echo '<div class="notice notice-error"><p>Укажите подтверждённую сумму в целых рублях и дату сверки не позднее сегодняшней.</p></div>';
         } else {
             $settings['seasonal'] = isset($input['seasonal']);
             $settings['total'] = $total;
             $settings['total_date'] = $total === '' ? '' : $date;
+            $settings['amounts'] = $amounts;
             foreach (['hero', 'people', 'screen'] as $name) {
                 $settings[$name] = esc_url_raw(is_string($input[$name] ?? null) ? $input[$name] : '');
                 $settings[$name . '_scale'] = max(1, min(2, (float) ($input[$name . '_scale'] ?? 1)));
@@ -51,6 +55,7 @@ function linka_newyear_admin(): void
     echo '<p>После отключения новые платежи относятся к постоянному сбору. Старые подписки остаются в новогодней кампании. Публичный итог всегда относится к новогодней кампании.</p>';
     echo '<p><label>Подтверждённое поступление, ₽ <input name="total" type="number" min="0" max="999999999" step="1" value="' . esc_attr($settings['total']) . '"></label> <label>Дата сверки <input name="total_date" type="date" max="' . esc_attr(gmdate('Y-m-d')) . '" value="' . esc_attr($settings['total_date']) . '"></label></p>';
     echo '<p>Оставьте сумму пустой, чтобы её не показывать. Включайте только поступившие после комиссии средства, вычитая подтверждённые возвраты. Переводы по реквизитам — только по выписке с подтверждённой принадлежностью кампании. Сумма не обновляется автоматически.</p>';
+    echo '<p><label>Предложенные суммы через запятую <input class="large-text" style="max-width:600px" name="amounts" value="' . esc_attr(implode(', ', $settings['amounts'])) . '"></label></p>';
     echo '<h2>Фотографии</h2><p>Можно загрузить уже кадрированный файл. Масштаб и положение меняют фотографию внутри маски; форма, гирлянда и декор остаются отдельно. Для главного фото используйте крупный план мальчика и сотрудницы.</p>';
     foreach (['hero' => 'Главное фото', 'people' => 'Девочка со взрослыми', 'screen' => 'Экран программы'] as $name => $label) {
         echo '<fieldset style="border:1px solid #ccd0d4;padding:16px;margin:16px 0;max-width:850px"><legend><strong>' . esc_html($label) . '</strong></legend>';

@@ -9,8 +9,24 @@ function linka_newyear_settings(): array
         'seasonal' => true, 'total' => '', 'total_date' => '',
         'hero' => '', 'people' => '', 'screen' => '',
         'hero_scale' => 1, 'hero_x' => 50, 'hero_y' => 50,
-        'copy' => [],
+        'copy' => [], 'amounts' => [500, 1000, 2000, 3000, 5000],
     ], (array) get_option('linka_newyear_settings', []));
+}
+
+function linka_newyear_amounts(string $input): ?array
+{
+    $parts = preg_split('/\s*,\s*/', trim($input));
+    if (!$parts || count($parts) > 8) {
+        return null;
+    }
+    $amounts = [];
+    foreach ($parts as $part) {
+        if (!preg_match('/^[1-9][0-9]{2,5}$/D', $part) || (int) $part > 300000) {
+            return null;
+        }
+        $amounts[] = (int) $part;
+    }
+    return in_array(1000, $amounts, true) && count(array_unique($amounts)) === count($amounts) ? $amounts : null;
 }
 
 function linka_newyear_assets(): string
@@ -154,8 +170,9 @@ function linka_newyear_html(): string
 {
     $settings = linka_newyear_settings();
     $settings['total'] = $settings['total'] !== '' ? number_format((float) $settings['total'], 0, ',', ' ') : null;
-    $asset_url = linka_newyear_assets() . '/assets';
     $base_url = 'https://newyear.nkolinka.ru';
+    // Same-origin fonts on the public landing; the embedded form stays on nkolinka.ru.
+    $asset_url = $base_url . '/wp-content/mu-plugins/linka-newyear/assets';
     $form_url = home_url('/newyear-form/');
     ob_start();
     require __DIR__ . '/landing.php';

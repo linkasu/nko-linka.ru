@@ -17,6 +17,7 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#F8F3EB">
+<link rel="icon" type="image/svg+xml" href="<?php echo esc_url($asset_url . '/favicon.svg'); ?>">
 <title>Каждому есть что сказать — LINKa</title>
 <meta name="description" content="<?php echo esc_attr($description); ?>">
 <link rel="canonical" href="<?php echo esc_url($base_url . '/'); ?>">

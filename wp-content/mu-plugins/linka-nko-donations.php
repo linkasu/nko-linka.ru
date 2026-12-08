@@ -124,7 +124,7 @@ function linka_nko_render_donation_fields(?object $target = null, bool $newyear 
 
         <fieldset class="donation-form__amounts">
           <legend>Сумма пожертвования</legend>
-          <?php foreach ($newyear ? [500, 1000, 2000, 3000, 5000] : LINKA_NKO_DONATION_AMOUNTS as $amount) : ?>
+          <?php foreach ($newyear ? linka_newyear_settings()['amounts'] : LINKA_NKO_DONATION_AMOUNTS as $amount) : ?>
             <label>
               <input type="radio" name="donation_amount" value="<?php echo esc_attr((string) $amount); ?>" <?php checked($amount, 1000); ?>>
               <?php echo esc_html(number_format($amount, 0, '.', ' ')); ?> ₽
