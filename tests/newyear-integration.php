@@ -30,6 +30,13 @@ ny_check(linka_newyear_attribution($old) === null, 'Existing general payment mus
 $html = linka_newyear_html();
 ny_check(!str_contains($html, 'donation-total'), 'Unverified total must be absent.');
 ny_check(!str_contains($html, '838'), 'Unconfirmed third statistic must be absent.');
+$document = new DOMDocument();
+@$document->loadHTML('<?xml encoding="UTF-8">' . $html);
+$xpath = new DOMXPath($document);
+ny_check($xpath->query('//div[@class="technology-photos"]/figure/img')->length === 2, 'Both technology photographs must remain in evergreen mode.');
+ny_check($xpath->query('//img[@alt="Дети смотрят на экран ноутбука с заданием в картинках"]')->length === 1, 'The screen photo must have its approved description.');
+ny_check($xpath->query('//div[@class="letter-copy"]/p[@class="signature"]/following-sibling::a[@href="#donate"]')->length === 1, 'The team letter must end with an anchor to the existing form.');
+ny_check($xpath->query('//section[contains(@class,"farewell")]//a[@href="#donate"]')->length === 0, 'The final greeting must not gain a payment CTA.');
 $form = linka_nko_render_donation_fields(null, true);
 ny_check(str_contains($form, 'value="2000"') && str_contains($form, 'name="newyear_source"'), 'Newyear preset or source missing.');
 ny_check(str_contains($form, 'name="personal_data_consent"') && str_contains($form, 'name="offer_accepted"'), 'Separate legal consents lost.');
@@ -64,6 +71,16 @@ linka_newyear_admin();
 $admin = ob_get_clean();
 ny_check($wpdb->last_error === '' && str_contains($admin, 'newyear-2026') && str_contains($admin, 'evergreen'), 'Admin accounting must show historical and current sources.');
 ny_check(str_contains($admin, '>сказать</textarea>') && str_contains($admin, '>что</textarea>'), 'Every word of the heading must be editable, including short text nodes.');
+foreach (['screen', 'screen_scale', 'screen_x', 'screen_y'] as $field) {
+    ny_check(str_contains($admin, 'name="' . $field . '"'), 'The screen photo must retain native media and framing controls.');
+}
+update_option('linka_newyear_settings', ['seasonal' => true, 'screen' => 'https://example.test/screen.jpg', 'screen_scale' => 1.5, 'screen_x' => 20, 'screen_y' => 80], false);
+$html = linka_newyear_html();
+@$document->loadHTML('<?xml encoding="UTF-8">' . $html);
+$screen = (new DOMXPath($document))->query('//div[@class="technology-photos"]/figure[2]/img')->item(0);
+ny_check($screen !== null && $screen->getAttribute('src') === 'https://example.test/screen.jpg'
+    && $screen->getAttribute('style') === linka_newyear_photo_style(linka_newyear_settings(), 'screen'), 'The configured screen photo and framing must render independently.');
+ny_check((new DOMXPath($document))->query('//p[@class="letter-important"]/svg')->length === 0, 'The letter emphasis must not contain a warning/calendar icon.');
 update_option('linka_newyear_settings', ['seasonal' => true, 'copy' => [
     hash('sha256', 'Поэтому сейчас нам очень нужна ваша поддержка!') => 'Тест <script>alert(1)</script>',
 ]], false);

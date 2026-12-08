@@ -35,7 +35,7 @@ function linka_newyear_admin(): void
             $settings['total_date'] = $total === '' ? '' : $date;
             $settings['goal'] = $goal;
             $settings['amounts'] = $amounts;
-            foreach (['hero', 'people'] as $name) {
+            foreach (['hero', 'people', 'screen'] as $name) {
                 $settings[$name] = esc_url_raw(is_string($input[$name] ?? null) ? $input[$name] : '');
                 $settings[$name . '_scale'] = max(1, min(2, (float) ($input[$name . '_scale'] ?? 1)));
                 foreach (['x', 'y'] as $axis) {
@@ -62,7 +62,7 @@ function linka_newyear_admin(): void
     echo '<p><label>Цель для шкалы, ₽ <input name="goal" type="number" min="1" max="999999999" step="1" value="' . esc_attr($settings['goal']) . '"></label> Оставьте пустой, чтобы убрать шкалу и цель.</p>';
     echo '<p><label>Предложенные суммы через запятую <input class="large-text" style="max-width:600px" name="amounts" value="' . esc_attr(implode(', ', $settings['amounts'])) . '"></label></p>';
     echo '<h2>Фотографии</h2><p>Можно загрузить уже кадрированный файл. Масштаб и положение меняют фотографию внутри маски; форма, гирлянда и декор остаются отдельно. Для главного фото используйте крупный план мальчика и сотрудницы.</p>';
-    foreach (['hero' => 'Главное фото', 'people' => 'Девочка со взрослыми'] as $name => $label) {
+    foreach (['hero' => 'Главное фото', 'people' => 'Девочка со взрослыми', 'screen' => 'Экран программы'] as $name => $label) {
         echo '<fieldset style="border:1px solid #ccd0d4;padding:16px;margin:16px 0;max-width:850px"><legend><strong>' . esc_html($label) . '</strong></legend>';
         echo '<input id="ny-' . esc_attr($name) . '" name="' . esc_attr($name) . '" class="large-text" type="url" value="' . esc_attr($settings[$name]) . '" aria-label="URL фотографии"><p><button class="button media-button" type="button" data-field="ny-' . esc_attr($name) . '">Выбрать или загрузить фото</button></p>';
         foreach (['scale' => ['Масштаб', 1, 2, .05, 1], 'x' => ['Положение по горизонтали', 0, 100, 1, 50], 'y' => ['Положение по вертикали', 0, 100, 1, 50]] as $key => [$title, $min, $max, $step, $default]) {

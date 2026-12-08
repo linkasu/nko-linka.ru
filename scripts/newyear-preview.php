@@ -31,9 +31,19 @@ function content_url($path) { return 'http://127.0.0.1:8088/wp-content' . $path;
 function home_url($path) { return 'http://127.0.0.1:8088' . $path; }
 function admin_url($path) { return home_url('/' . $path); }
 function get_option($key, $default = false) {
-    return $key === 'linka_newyear_settings'
-        ? ['total' => '320000', 'goal' => '1500000', 'total_date' => '2026-12-08']
-        : $default;
+    if ($key !== 'linka_newyear_settings') {
+        return $default;
+    }
+    $settings = ['seasonal' => ($_GET['seasonal'] ?? '1') !== '0', 'total' => '320000', 'goal' => '1500000', 'total_date' => '2026-12-08'];
+    if (($_GET['photos'] ?? '') === '1') {
+        foreach (['hero', 'people', 'screen'] as $name) {
+            $settings[$name] = content_url('/mu-plugins/linka-newyear/assets/tech-screen.webp');
+            $settings[$name . '_scale'] = 1.25;
+            $settings[$name . '_x'] = 25;
+            $settings[$name . '_y'] = 75;
+        }
+    }
+    return $settings;
 }
 function esc_attr($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
 function esc_html($value) { return esc_attr($value); }

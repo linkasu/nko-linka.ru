@@ -74,12 +74,14 @@ em{font-style:normal;font-weight:inherit;color:inherit}
 .serif-lead{font-size:inherit;line-height:1.25}
 .wishes .serif-lead{font-family:Manrope,Arial,sans-serif;font-style:italic;font-weight:700;margin-top:5px}
 .technology-layout{display:grid;grid-template-columns:35% minmax(0,1fr);gap:22px;align-items:stretch}
-.technology-content{min-width:0}
+.technology-content{min-width:0;align-self:center}
 .section-intro h2{font-size:clamp(29px,2.95vw,36px);margin-bottom:5px}
 .section-intro p+p{margin-top:2px}
-.technology-photos{min-width:0}
-.technology-photos>figure{border-radius:30% 29% 24% 22% / 28% 22% 26% 24%;overflow:hidden;height:100%;min-height:245px;position:relative}
+.technology-photos{min-width:0;display:flex;flex-direction:column}
+.technology-photos>figure{width:90%;flex-shrink:0;border-radius:30% 29% 24% 22% / 28% 22% 26% 24%;overflow:hidden;aspect-ratio:4/3;position:relative;background:var(--sage)}
 .technology-photos img{height:100%;position:absolute;inset:0;object-fit:cover}
+.technology-photos>figure:last-child{width:80%;align-self:flex-end;margin-top:-10%;border:5px solid var(--milk)}
+.technology-photos>figure:last-child img{object-fit:contain}
 .technology-stories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-width:0;margin-top:9px}
 .technology-stories article{position:relative;padding:12px 11px 10px;background:#e9ecdf;border-radius:24px;min-width:0}
 .technology-stories article:nth-child(2){background:#f7ecdb}
@@ -105,12 +107,12 @@ body[data-seasonal="true"] .results-strip:after{content:"";position:absolute;rig
 .team{padding:0}
 .letter h2{color:var(--burgundy);font-size:clamp(26px,2.65vw,33px);margin-bottom:7px}
 .letter-copy p{font-size:inherit;line-height:1.23}
-.letter-copy .letter-important{display:flex;align-items:center;gap:10px;background:#f5e6e1;border-radius:16px;padding:6px 12px;color:#71303a;font-size:12px;margin-block:8px}
-.letter-important svg{width:23px;height:26px;flex-shrink:0}
+.letter-copy .letter-important{color:var(--burgundy);font-weight:700;margin-block:16px}
 .letter-copy strong{display:block;color:var(--burgundy);font-size:18px;line-height:1.15;margin-bottom:3px}
 .letter-copy .serif-lead{font-family:Manrope,Arial,sans-serif;font-weight:700;font-size:14px;margin-top:9px}
 .signature{font-family:Manrope,Arial,sans-serif;font-size:inherit;line-height:1.25}
 .letter-copy .signature{margin-top:9px}
+.letter-action{margin-top:16px}
 .donate{text-align:center;background:radial-gradient(ellipse at 50% 30%,#fffbf6,#f3eadd);border-radius:27px;padding:14px 19px 2px;min-width:0}
 .donate h2{font-size:clamp(20px,2vw,25px);margin-bottom:5px}
 .donate-intro{font-size:11.5px;line-height:1.17;max-width:310px;margin:auto}
@@ -245,8 +247,8 @@ body[data-seasonal="false"] .eyebrow{padding-left:0}
   .wishes .centered-copy{font-size:16px;line-height:1.4}
   .wishes .serif-lead{margin-top:9px;font-size:16px}
   .technology-layout{display:flex;flex-direction:column;gap:20px}
-  .technology-photos{width:100%;max-width:560px;margin-inline:auto}
-  .technology-photos>figure{aspect-ratio:4/3;min-height:0}
+  .technology-photos{width:100%;max-width:560px;margin-inline:auto;gap:16px}
+  .technology-photos>figure,.technology-photos>figure:last-child{width:100%;margin-top:0;border:0;aspect-ratio:4/3;min-height:0}
   .section-intro h2{font-size:33px;margin-bottom:12px}
   .section-intro p+p{margin-top:9px}
   .technology-stories{grid-template-columns:1fr;gap:12px;margin-top:18px}
@@ -272,7 +274,7 @@ body[data-seasonal="false"] .eyebrow{padding-left:0}
   .letter h2{font-size:31px;line-height:1.08;margin-bottom:12px}
   .letter-copy p{font-size:16px;line-height:1.4}
   .letter-copy p+p{margin-top:11px}
-  .letter-copy .letter-important{font-size:14px;padding:10px 12px;margin-block:14px;line-height:1.35}
+  .letter-copy .letter-important{margin-block:18px}
   .letter-copy strong{font-size:19px;line-height:1.3;margin-bottom:6px}
   .letter-copy .serif-lead{font-size:17px;line-height:1.4;margin-top:14px}
   .letter-copy .signature{margin-top:15px}

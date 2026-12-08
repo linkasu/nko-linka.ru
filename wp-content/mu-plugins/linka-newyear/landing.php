@@ -6,6 +6,7 @@ $seasonal = !empty($settings['seasonal']);
 $static_url = preg_replace('~/assets/?$~', '', $asset_url);
 $hero = !empty($settings['hero']) ? $settings['hero'] : $asset_url . '/hero.webp?v=20261208-nina';
 $people = !empty($settings['people']) ? $settings['people'] : $asset_url . '/tech-people.webp';
+$screen = !empty($settings['screen']) ? $settings['screen'] : $asset_url . '/tech-screen.webp';
 $og_image = $seasonal ? $asset_url . '/og.jpg' : $hero;
 $description = ($seasonal ? 'Новогодняя благотворительная кампания LINKa. ' : 'Поддержка LINKa. ') . 'Помогите нам продолжать создавать новые возможности для общения и обучения людей с инвалидностью.';
 $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5 4.8c-2.2-2.2-5.8-1.6-8.5 1.4C9.3 3.2 5.7 2.6 3.5 4.8c-3.1 3.1-.6 7.4 8.5 14.5 9.1-7.1 11.6-11.4 8.5-14.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
@@ -33,7 +34,7 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <meta name="twitter:title" content="Каждому есть что сказать">
 <meta name="twitter:description" content="<?php echo esc_attr($description); ?>">
 <meta name="twitter:image" content="<?php echo esc_url($og_image); ?>">
-<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261208-nina'); ?>">
+<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261208-archive'); ?>">
 <script defer src="<?php echo esc_url($static_url . '/site.js?v=20261208-nina'); ?>"></script>
 </head>
 <body data-seasonal="<?php echo $seasonal ? 'true' : 'false'; ?>" data-canonical="<?php echo esc_url($base_url . '/'); ?>">
@@ -48,7 +49,6 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <symbol id="voice" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 29v6m8-15v24m8-33v42m8-31v20m8-26v32m8-23v14m8-10v6"/></g></symbol>
 <symbol id="cards" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m13 13 29-5 7 39-29 5Z"/><rect x="22" y="17" width="31" height="39" rx="3" fill="#F4EBDD"/><circle cx="32" cy="28" r="3"/><path d="m25 46 8-10 6 6 5-6 6 10"/></g></symbol>
 <symbol id="eye" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 32s10-16 27-16 27 16 27 16-10 16-27 16S5 32 5 32Z"/><circle cx="32" cy="32" r="9"/><path d="M32 6v5m-19 1 4 5m34-5-4 5M32 53v5"/></g></symbol>
-<symbol id="calendar" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="6" width="22" height="23" rx="2"/><path d="M11 3v7m10-7v7M5 13h22m-16 5h10m-10 5h6"/></g></symbol>
 <symbol id="megaphone" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 26h12L48 13v37L22 38H10a6 6 0 0 1-6-6 6 6 0 0 1 6-6Zm12 0v12m-9 0 6 17h8l-5-17m32-17 5-5m-4 16h7m-8 11 5 5"/></g></symbol>
 </defs>
 </svg>
@@ -103,7 +103,10 @@ foreach ($wishes as $index => $wish) : ?>
 </section>
 <section class="technology section" id="technology">
 <div class="wrap technology-layout">
-<div class="technology-photos"><figure><img src="<?php echo esc_url($people); ?>" alt="Девочка со взрослыми выполняет задание на ноутбуке" loading="lazy" width="1100" height="825" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'people')); ?>"></figure></div>
+<div class="technology-photos">
+<figure><img src="<?php echo esc_url($people); ?>" alt="Девочка со взрослыми выполняет задание на ноутбуке" loading="lazy" width="1100" height="825" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'people')); ?>"></figure>
+<figure><img src="<?php echo esc_url($screen); ?>" alt="Дети смотрят на экран ноутбука с заданием в картинках" loading="lazy" width="1100" height="825" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'screen')); ?>"></figure>
+</div>
 <div class="technology-content">
 <div class="section-intro"><h2>Технологии, которые <em>меняют жизнь</em></h2><p>Когда привычные способы общения недоступны, на помощь приходят технологии.</p><p>Мы разрабатываем программы, которые учитывают индивидуальные возможности человека и помогают ему взаимодействовать с окружающим миром.</p></div>
 <div class="technology-stories">
@@ -132,11 +135,12 @@ foreach ($wishes as $index => $wish) : ?>
 <h2><?php echo $seasonal ? 'Друзья, у нас тоже есть новогоднее желание — <em>продолжить своё дело.</em>' : 'Друзья, мы хотим <em>продолжить своё дело.</em>'; ?></h2>
 <div class="letter-copy">
 <p><?php echo $seasonal ? 'В новом году мы мечтаем познакомиться с новыми семьями, радоваться вместе с ними первым успехам, совершенствовать наши программы и открывать всё больше возможностей для людей с инвалидностью.' : 'Мы мечтаем познакомиться с новыми семьями, радоваться вместе с ними первым успехам, совершенствовать наши программы и открывать всё больше возможностей для людей с инвалидностью.'; ?></p>
-<?php if ($seasonal) : ?><p class="letter-important"><svg aria-hidden="true"><use href="#calendar"/></svg><span>На данном этапе наших средств хватит только на пару месяцев стабильной работы.</span></p><?php endif; ?>
+<?php if ($seasonal) : ?><p class="letter-important"><span>На данном этапе наших средств хватит только на пару месяцев стабильной работы.</span></p><?php endif; ?>
 <p><strong>Поэтому сейчас нам очень нужна ваша поддержка!</strong> Чтобы сохранить команду специалистов, обеспечить работу существующих программ и продолжить развитие наших технологий.</p>
 <p>Каждое ваше пожертвование — это вклад в нашу общую работу и в будущее людей, для которых технологии становятся возможностью общаться, учиться и жить более самостоятельной жизнью.</p>
 <?php if ($seasonal) : ?><p class="serif-lead">Помогите нашему новогоднему желанию сбыться.</p><?php endif; ?>
 <p class="signature">С уважением и благодарностью,<br>команда LINKa</p>
+<a class="button letter-action" href="#donate">Поддержать LINKa <?php echo $heart; ?></a>
 </div>
 </div>
 </section>
