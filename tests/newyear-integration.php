@@ -1,0 +1,50 @@
+<?php
+if (PHP_SAPI !== 'cli' || getenv('WORDPRESS_DB_NAME') !== 'campaigns_ci'
+    || getenv('WORDPRESS_DB_USER') !== 'campaign_test'
+    || !in_array(getenv('WORDPRESS_DB_HOST'), ['127.0.0.1:33306', '127.0.0.1:3306'], true)) {
+    throw new RuntimeException('An isolated campaign test database is required.');
+}
+define('DISABLE_WP_CRON', true);
+define('WP_HTTP_BLOCK_EXTERNAL', true);
+$_SERVER['HTTP_HOST'] = 'campaigns.test';
+require '/var/www/html/wp-load.php';
+add_filter('pre_wp_mail', '__return_true');
+function ny_check(bool $result, string $reason): void {
+    if (!$result) { throw new RuntimeException($reason); }
+}
+ny_check(linka_newyear_install(), 'Additive schema installation failed.');
+ny_check(linka_newyear_install(), 'Installation must be idempotent.');
+$wpdb->query('START TRANSACTION');
+$subscription = linka_nko_insert_subscription(1000, 'Synthetic', 'newyear@example.test');
+$first = linka_nko_insert_payment(1000, 'Synthetic', 'newyear@example.test', 'monthly', $subscription);
+ny_check($first !== null && linka_newyear_attribute($first, $subscription, ['newyear_source' => '1', 'utm_source' => 'ci']), 'Initial payment must save its attribution.');
+$wpdb->query('COMMIT');
+update_option('linka_newyear_settings', ['seasonal' => false], false);
+$next = linka_nko_insert_payment(1000, 'Synthetic', 'newyear@example.test', 'monthly', $subscription);
+ny_check(linka_newyear_attribution($next)->source === 'newyear-2026', 'Later recurring charge must retain original source.');
+$new = linka_nko_insert_payment(1000, 'Synthetic', 'newyear@example.test', 'one_time', null);
+ny_check(linka_newyear_attribute($new, null, ['newyear_source' => '1']), 'Evergreen insert failed.');
+ny_check(linka_newyear_attribution($new)->source === 'evergreen', 'New payment must use new season.');
+$old = linka_nko_insert_payment(1000, 'Synthetic', 'legacy@example.test', 'one_time', null);
+ny_check(linka_newyear_attribution($old) === null, 'Existing general payment must remain untagged.');
+$html = linka_newyear_html();
+ny_check(!str_contains($html, 'donation-total'), 'Unverified total must be absent.');
+ny_check(!str_contains($html, '838'), 'Unconfirmed third statistic must be absent.');
+$form = linka_nko_render_donation_fields(null, true);
+ny_check(str_contains($form, 'value="2000"') && str_contains($form, 'name="newyear_source"'), 'Newyear preset or source missing.');
+ny_check(str_contains($form, 'name="personal_data_consent"') && str_contains($form, 'name="offer_accepted"'), 'Separate legal consents lost.');
+ny_check(!str_contains($form, 'name="campaign_id"'), 'General donation incorrectly became targeted.');
+$rolled = null;
+$wpdb->query('START TRANSACTION');
+$rolled = linka_nko_insert_payment(1000, 'Synthetic', 'rollback@example.test', 'one_time', null);
+ny_check(linka_newyear_attribute($rolled, null, ['newyear_source' => '1']), 'Transactional insert failed.');
+$wpdb->query('ROLLBACK');
+ny_check(linka_newyear_attribution($rolled) === null, 'Attribution survived rolled-back payment.');
+foreach ([99, 300001] as $amount) {
+    ny_check(linka_nko_get_donation_amount(['donation_amount' => 'custom', 'custom_amount' => (string) $amount]) === null, 'Out-of-range amount accepted.');
+}
+foreach ([100, 2000, 300000] as $amount) {
+    ny_check(linka_nko_get_donation_amount(['donation_amount' => 'custom', 'custom_amount' => (string) $amount]) === $amount, 'Valid amount rejected.');
+}
+update_option('linka_newyear_settings', ['seasonal' => true], false);
+echo "Newyear WordPress integration checks passed\n";

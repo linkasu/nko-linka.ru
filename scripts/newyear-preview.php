@@ -1,0 +1,51 @@
+<?php
+/** Local, read-only visual preview. No WordPress DB, provider calls, or POST handling. */
+if (PHP_SAPI !== 'cli-server' || !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) {
+    http_response_code(403);
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    http_response_code(405);
+    exit;
+}
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$root = dirname(__DIR__);
+$base = 'http://127.0.0.1:8088';
+if (str_starts_with($path, '/wp-content/mu-plugins/linka-newyear/') && is_file($root . $path)) {
+    if (str_ends_with($path, '.js')) {
+        header('Content-Type: text/javascript');
+        echo str_replace('https://nkolinka.ru', $base, str_replace('https://newyear.nkolinka.ru', $base, file_get_contents($root . $path)));
+        return;
+    }
+    return false;
+}
+define('ABSPATH', $root . '/');
+function add_action(...$args) {}
+function add_shortcode(...$args) {}
+function content_url($path) { return 'http://127.0.0.1:8088/wp-content' . $path; }
+function home_url($path) { return 'http://127.0.0.1:8088' . $path; }
+function admin_url($path) { return home_url('/' . $path); }
+function get_option($key, $default = false) { return $default; }
+function esc_attr($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
+function esc_html($value) { return esc_attr($value); }
+function esc_url($value) { return esc_attr($value); }
+function checked($a, $b, $echo = true) { $s = $a == $b ? ' checked' : ''; if ($echo) { echo $s; } return $s; }
+function disabled($a) { if ($a) { echo ' disabled'; } }
+function wp_nonce_field(...$args) { echo '<input type="hidden" name="preview" value="read-only">'; }
+function wp_unslash($value) { return $value; }
+function sanitize_key($value) { return (string) $value; }
+require $root . '/wp-content/mu-plugins/linka-newyear/core.php';
+require $root . '/wp-content/mu-plugins/linka-nko-donations.php';
+// Synthetic render-only values. The preview rejects every POST before loading this code.
+putenv('YOOKASSA_SHOP_ID=preview');
+putenv('YOOKASSA_SECRET_KEY=not-a-real-key');
+putenv('YOOKASSA_RECURRING_ENABLED=true');
+if ($path === '/newyear-event/') {
+    http_response_code(204);
+} elseif ($path === '/newyear-form/') {
+    linka_newyear_document_start('Предпросмотр формы LINKa');
+    echo linka_nko_render_donation_fields(null, true);
+    echo '<script src="' . content_url('/mu-plugins/linka-newyear/form.js') . '" defer></script></body></html>';
+} else {
+    echo linka_newyear_html();
+}

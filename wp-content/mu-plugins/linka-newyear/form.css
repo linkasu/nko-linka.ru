@@ -1,0 +1,39 @@
+@font-face{font-family:Manrope;src:url("assets/fonts/manrope.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Manrope;src:url("assets/fonts/manrope-latin.woff2") format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Cormorant;src:url("assets/fonts/cormorant.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Cormorant;src:url("assets/fonts/cormorant-latin.woff2") format("woff2");font-weight:400 700;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;color:#234839;background:#fffdf8;font:16px/1.65 Manrope,Arial,sans-serif}
+.donation-form{padding:32px}
+.donation-form>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.donation-form__form{display:flex;flex-direction:column;gap:22px}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+legend{font-size:14px;font-weight:600;margin-bottom:12px}
+.donation-form__frequency,.donation-form__amounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.donation-form__frequency{grid-template-columns:repeat(2,minmax(0,1fr))}
+.donation-form__frequency label,.donation-form__amounts>label:not(.donation-form__custom-amount){position:relative;display:flex;align-items:center;justify-content:center;min-height:54px;padding:12px 8px;border:1px solid #d5d9cd;border-radius:12px;text-align:center;cursor:pointer;background:#fffdf8;line-height:1.4}
+.donation-form__frequency label:has(input:checked),.donation-form__amounts>label:has(input:checked){color:#fffdf8;background:#8c303c;border-color:#8c303c}
+.donation-form__frequency input,.donation-form__amounts>label:not(.donation-form__custom-amount) input{position:absolute;opacity:0;width:1px;height:1px}
+label:has(input:focus-visible){outline:3px solid #234839;outline-offset:3px}
+.donation-form__custom-amount{grid-column:1/-1}
+.donation-form__form>label:not(.donation-form__consent),.donation-form__custom-amount{display:flex;flex-direction:column;gap:7px}
+input[type=text],input[type=email],input[type=number]{display:block;width:100%;min-height:54px;border:1px solid #b5c1b0;background:white;color:#234839;border-radius:10px;padding:12px 14px;font:inherit}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #8c303c;outline-offset:3px}
+.donation-form__consent{display:flex;gap:12px;font-size:13px;line-height:1.65;align-items:flex-start}
+.donation-form__consent input{width:22px;height:22px;accent-color:#8c303c;flex-shrink:0;margin:3px 0 0}
+.donation-form__consent strong{display:block;font-size:14px;margin-bottom:5px}
+.donation-form__consent>span>span{display:block}
+a{color:#8c303c;text-underline-offset:3px}
+.donation-form__note{font-size:13px;color:#51604f;margin:0}
+.button{display:inline-flex;justify-content:center;align-items:center;min-height:58px;background:#8c303c;color:#fffdf8;border:1px solid #8c303c;border-radius:30px;font:600 16px/1.5 Manrope,Arial,sans-serif;padding:15px 20px;text-decoration:none;cursor:pointer;text-align:center;gap:10px}
+.button:hover{background:#742733}
+.button:disabled{opacity:.6;cursor:not-allowed}
+.notice{padding:14px;background:#e7ebdf;border-radius:12px}
+.result{max-width:720px;margin:6vh auto;padding:30px}
+.result h1{font:500 clamp(42px,8vw,64px)/1.05 Cormorant,Georgia,serif;color:#8c303c}
+.result .wordmark{font-size:32px;font-weight:700;color:#234839;text-decoration:none}
+.result p{margin:22px 0}
+.donation-form__frequency-status{font-size:14px}
+.donation-form__frequency-status span{display:block}
+[hidden]{display:none!important}
+@media(max-width:600px){.donation-form{padding:22px 16px}.donation-form__amounts{grid-template-columns:repeat(2,minmax(0,1fr))}.donation-form__form{gap:20px}.button{font-size:15px}.donation-form__consent{font-size:13px}.result{padding:24px}}

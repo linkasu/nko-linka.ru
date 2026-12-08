@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh newyear.nkolinka.ru TLS twice daily
+
+[Timer]
+OnCalendar=*-*-* 04,16:40:00
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -68,6 +68,7 @@ jobs:
         run: |
           bash -n infra/wordpress/apply-donation-admin.sh
           bash -n infra/wordpress/apply-campaigns.sh
+          bash -n infra/wordpress/apply-newyear.sh
           docker run --rm \
             ${{ env.LOCAL_IMAGE }} \
             php -l /usr/src/wordpress/wp-content/mu-plugins/linka-nko-donations.php
@@ -139,6 +140,12 @@ jobs:
 
       - name: Campaign behavior and database integration
         run: |
+          docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint sh "$LOCAL_IMAGE" -ec '
+            find wp-content/mu-plugins/linka-newyear -name "*.php" -exec php -l {} \;
+            php -l wp-content/mu-plugins/linka-newyear.php
+            php tests/newyear.php'
+          node --check wp-content/mu-plugins/linka-newyear/site.js
+          node --check wp-content/mu-plugins/linka-newyear/form.js
           node --test tests/campaign-public.test.mjs
           docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint sh "$LOCAL_IMAGE" -ec '
             for test in state admin payments public; do php -d zend.assertions=1 "tests/campaign-$test.php"; done'
@@ -148,7 +155,8 @@ jobs:
             -v "$PWD/tests:/tests:ro" --entrypoint sh "$LOCAL_IMAGE" -ec '
             cp -a /usr/src/wordpress/. /var/www/html/
             cp /var/www/html/wp-config-docker.php /var/www/html/wp-config.php
-            php -d zend.assertions=1 /tests/campaigns-integration.php'
+            php -d zend.assertions=1 /tests/campaigns-integration.php
+            php -d zend.assertions=1 /tests/newyear-integration.php'
 
       - name: Docker metadata
         if: github.event_name != 'pull_request' && needs.license-scope.outputs.deploy == 'true'

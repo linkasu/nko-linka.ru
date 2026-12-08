@@ -1,0 +1,19 @@
+newyear.nkolinka.ru {
+	tls /etc/linka/newyear-tls/current/fullchain.pem /etc/linka/newyear-tls/current/private-key.pem
+	header Referrer-Policy no-referrer
+	header X-Content-Type-Options nosniff
+	@landing path /
+	handle @landing {
+		rewrite * /newyear/
+		reverse_proxy 127.0.0.1:8090 {
+			header_up Host nkolinka.ru
+			header_up X-Forwarded-Proto https
+		}
+	}
+	handle /robots.txt {
+		respond "User-agent: *\nAllow: /\n" 200
+	}
+	handle {
+		respond 404
+	}
+}

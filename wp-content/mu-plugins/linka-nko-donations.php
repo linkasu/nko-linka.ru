@@ -58,7 +58,7 @@ function linka_nko_render_donation_form($attributes = []): string
     return linka_nko_render_donation_fields();
 }
 
-function linka_nko_render_donation_fields(?object $target = null): string
+function linka_nko_render_donation_fields(?object $target = null, bool $newyear = false): string
 {
     $shop_id = trim((string) getenv('YOOKASSA_SHOP_ID'));
     $secret_key = trim((string) getenv('YOOKASSA_SECRET_KEY'));
@@ -86,7 +86,13 @@ function linka_nko_render_donation_fields(?object $target = null): string
         <p class="notice">Прием пожертвований одобрен и сейчас настраивается. Платежная форма будет включена после добавления ключей YooKassa.</p>
       <?php endif; ?>
 
-      <form class="donation-form__form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+      <form class="donation-form__form" method="post" <?php if ($newyear) { echo 'target="_top"'; } ?> action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <?php if ($newyear) : ?>
+          <input type="hidden" name="newyear_source" value="1">
+          <?php foreach (linka_newyear_utm($_GET) as $key => $value) : ?>
+            <input type="hidden" name="<?php echo esc_attr($key); ?>" value="<?php echo esc_attr($value); ?>">
+          <?php endforeach; ?>
+        <?php endif; ?>
         <input type="hidden" name="action" value="<?php echo $target !== null ? 'linka_nko_create_campaign_donation' : 'linka_nko_create_donation'; ?>">
         <?php if ($target !== null) : ?>
           <input type="hidden" name="campaign_id" value="<?php echo esc_attr((string) $target->campaign_id); ?>">
@@ -118,7 +124,7 @@ function linka_nko_render_donation_fields(?object $target = null): string
 
         <fieldset class="donation-form__amounts">
           <legend>Сумма пожертвования</legend>
-          <?php foreach (LINKA_NKO_DONATION_AMOUNTS as $amount) : ?>
+          <?php foreach ($newyear ? [500, 1000, 2000, 3000, 5000] : LINKA_NKO_DONATION_AMOUNTS as $amount) : ?>
             <label>
               <input type="radio" name="donation_amount" value="<?php echo esc_attr((string) $amount); ?>" <?php checked($amount, 1000); ?>>
               <?php echo esc_html(number_format($amount, 0, '.', ' ')); ?> ₽
@@ -144,6 +150,7 @@ function linka_nko_render_donation_fields(?object $target = null): string
           <input type="email" name="donor_email" autocomplete="email" required maxlength="190">
         </label>
 
+        <?php if (!$newyear) : ?>
         <label>
           <span>Добрые слова (необязательно)</span>
           <textarea name="donation_message" rows="4" maxlength="<?php echo esc_attr((string) LINKA_NKO_DONATION_MESSAGE_MAX_LENGTH); ?>" aria-describedby="donation-message-hint"></textarea>
@@ -154,6 +161,7 @@ function linka_nko_render_donation_fields(?object $target = null): string
           <input type="checkbox" name="donation_message_consent" value="1">
           <span>Если я оставил(а) добрые слова, согласен(на) на хранение их текста вместе с моим пожертвованием и просмотр администраторами АНО «Линка» согласно <a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>" target="_blank" rel="noopener">политике обработки персональных данных</a>. Я могу запросить удаление текста по адресу feedback@linka.su. Без сообщения согласие не требуется.</span>
         </label>
+        <?php endif; ?>
 
         <label class="donation-form__consent">
           <input type="checkbox" name="offer_accepted" value="1" required>
@@ -176,7 +184,7 @@ function linka_nko_render_donation_fields(?object $target = null): string
 
         <p class="donation-form__note">После нажатия кнопки откроется платежная страница YooKassa со всеми доступными для магазина способами оплаты.</p>
 
-        <button class="button" type="submit" <?php disabled(!$is_configured); ?>>Пожертвовать</button>
+        <button class="button" type="submit" <?php disabled(!$is_configured); ?>><?php echo $newyear ? 'Пожертвовать 1 000 ₽ ♡' : 'Пожертвовать'; ?></button>
       </form>
     </section>
     <?php
@@ -363,9 +371,16 @@ function linka_nko_create_donation(): void
         $wpdb->query('ROLLBACK');
         wp_die('Не удалось подготовить платеж. Попробуйте позже.', '', ['response' => 500]);
     }
+    if (!$target_request && function_exists('linka_newyear_attribute') && !linka_newyear_attribute($payment_id, $subscription_id, $request)) {
+        $wpdb->query('ROLLBACK');
+        wp_die('Не удалось сохранить источник пожертвования. Попробуйте позже.', '', ['response' => 503]);
+    }
     if ($wpdb->query('COMMIT') === false) {
         $wpdb->query('ROLLBACK');
         wp_die('Не удалось сохранить платеж.', '', ['response' => 503]);
+    }
+    if (!$target_request && ($request['newyear_source'] ?? '') === '1' && function_exists('linka_newyear_event')) {
+        linka_newyear_event('payment_start', $request);
     }
 
     $local_payment = linka_nko_get_payment_by_id($payment_id);
@@ -379,6 +394,9 @@ function linka_nko_create_donation(): void
     $payload = linka_nko_build_yookassa_payload($amount, $donor_name, $donor_email, $frequency, $payment_id, $subscription_id);
     if ($target_request) {
         $payload = linka_nko_campaign_payment_payload($payload, $campaign_id, $campaign_version);
+    }
+    if (!$target_request && function_exists('linka_newyear_payment_payload')) {
+        $payload = linka_newyear_payment_payload($payload, $payment_id, $request);
     }
     $response = linka_nko_yookassa_request('POST', 'payments', $payload, 20, (string) $local_payment->idempotence_key);
 
@@ -2094,6 +2112,10 @@ function linka_nko_maybe_send_one_time_thank_you_email(int $payment_id): void
 
 function linka_nko_send_one_time_thank_you_email(object $payment): bool
 {
+    if (function_exists('linka_newyear_attribution') && linka_newyear_attribution((int) $payment->id) !== null) {
+        return wp_mail((string) $payment->donor_email, 'Спасибо, что верите в нас!',
+            "Спасибо, что верите в нас!\n\nБлагодарим вас за поддержку нашего проекта. Благодаря вам мы можем продолжать своё дело, развивать технологии и открывать новые возможности для людей с инвалидностью.\n\nВместе мы можем больше!\n\nС уважением и благодарностью,\nкоманда LINKa");
+    }
     $amount = linka_nko_format_amount((float) $payment->amount_value);
     $purpose = empty($payment->campaign_id)
         ? 'поддержка уставной деятельности АНО «Линка»'
@@ -2332,6 +2354,10 @@ function linka_nko_send_subscription_activation_email(object $subscription, stri
         . $manage_url . "\n\n"
         . "Если у вас есть вопросы, напишите нам: feedback@linka.su\n\n"
         . "Спасибо!\nАНО «Линка»";
+    if (function_exists('linka_newyear_attribution') && !empty($subscription->last_payment_id)
+        && linka_newyear_attribution((int) $subscription->last_payment_id) !== null) {
+        $body = "Спасибо, что верите в нас!\n\nБлагодарим вас за поддержку нашего проекта. Благодаря вам мы можем продолжать своё дело, развивать технологии и открывать новые возможности для людей с инвалидностью.\n\nВместе мы можем больше!\n\nС уважением и благодарностью,\nкоманда LINKa\n\n" . $body;
+    }
 
     return wp_mail((string) $subscription->donor_email, 'Ежемесячное пожертвование АНО «Линка» подключено', $body);
 }

@@ -1,0 +1,245 @@
+<?php
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+function linka_newyear_settings(): array
+{
+    return array_replace([
+        'seasonal' => true, 'total' => '', 'total_date' => '',
+        'hero' => '', 'people' => '', 'screen' => '',
+        'hero_scale' => 1, 'hero_x' => 50, 'hero_y' => 50,
+        'copy' => [],
+    ], (array) get_option('linka_newyear_settings', []));
+}
+
+function linka_newyear_assets(): string
+{
+    return content_url('/mu-plugins/linka-newyear');
+}
+
+function linka_newyear_tables(): array
+{
+    global $wpdb;
+    return ['attribution' => $wpdb->prefix . 'linka_newyear_attribution', 'events' => $wpdb->prefix . 'linka_newyear_events'];
+}
+
+/** Explicit installation only; no DDL in payment or public requests. */
+function linka_newyear_install(): bool
+{
+    global $wpdb;
+    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    $tables = linka_newyear_tables();
+    dbDelta("CREATE TABLE {$tables['attribution']} (
+        payment_id bigint unsigned NOT NULL,
+        subscription_id bigint unsigned NULL,
+        source varchar(20) NOT NULL,
+        utm text NOT NULL,
+        created_at datetime NOT NULL,
+        PRIMARY KEY  (payment_id),
+        KEY subscription_id (subscription_id)
+    ) ENGINE=InnoDB " . $wpdb->get_charset_collate() . ';');
+    dbDelta("CREATE TABLE {$tables['events']} (
+        day date NOT NULL,
+        source varchar(20) NOT NULL,
+        channel varchar(64) NOT NULL,
+        event varchar(32) NOT NULL,
+        total bigint unsigned NOT NULL DEFAULT 0,
+        PRIMARY KEY  (day,source,channel,event)
+    ) ENGINE=InnoDB " . $wpdb->get_charset_collate() . ';');
+    foreach ($tables as $table) {
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) !== $table) {
+            return false;
+        }
+    }
+    update_option('linka_newyear_installed', '1', false);
+    return true;
+}
+
+function linka_newyear_utm(array $input): array
+{
+    $result = [];
+    foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as $name) {
+        $value = $input[$name] ?? '';
+        // Identifiers only: do not collect free text, URLs, emails or donor data.
+        if (is_string($value) && preg_match('/^[a-zA-Z0-9_-]{1,64}$/D', $value)) {
+            $result[$name] = $value;
+        }
+    }
+    return $result;
+}
+
+/** Called inside the existing payment transaction, after payment/outbox inserts. */
+function linka_newyear_attribute(int $payment_id, ?int $subscription_id, array $request): bool
+{
+    if (($request['newyear_source'] ?? '') !== '1') {
+        return true;
+    }
+    if (get_option('linka_newyear_installed') !== '1') {
+        return false;
+    }
+    global $wpdb;
+    return $wpdb->insert(linka_newyear_tables()['attribution'], [
+        'payment_id' => $payment_id,
+        'subscription_id' => $subscription_id,
+        'source' => linka_newyear_settings()['seasonal'] ? 'newyear-2026' : 'evergreen',
+        'utm' => wp_json_encode(linka_newyear_utm($request)),
+        'created_at' => gmdate('Y-m-d H:i:s'),
+    ]) === 1;
+}
+
+function linka_newyear_attribution(int $payment_id): ?object
+{
+    global $wpdb;
+    if (get_option('linka_newyear_installed') !== '1') {
+        return null;
+    }
+    $table = linka_newyear_tables()['attribution'];
+    $payments = linka_nko_donation_tables()['payments'];
+    return $wpdb->get_row($wpdb->prepare(
+        "SELECT a.* FROM {$table} a INNER JOIN {$payments} p ON p.id = %d
+        WHERE a.payment_id = p.id OR (p.subscription_id IS NOT NULL AND a.subscription_id = p.subscription_id)
+        ORDER BY a.payment_id ASC LIMIT 1", $payment_id
+    ));
+}
+
+function linka_newyear_result_key(int $payment_id): string
+{
+    return hash_hmac('sha256', 'newyear-result:' . $payment_id, wp_salt('auth'));
+}
+
+function linka_newyear_payment_payload(array $payload, int $payment_id, array $request): array
+{
+    if (($request['newyear_source'] ?? '') === '1') {
+        $payload['confirmation']['return_url'] = home_url('/newyear-result/?p=' . $payment_id . '&key=' . linka_newyear_result_key($payment_id));
+        $payload['metadata']['fundraising_source'] = linka_newyear_settings()['seasonal'] ? 'newyear-2026' : 'evergreen';
+    }
+    return $payload;
+}
+
+function linka_newyear_event(string $event, array $input): void
+{
+    if (get_option('linka_newyear_installed') !== '1'
+        || !in_array($event, ['visit', 'donation_click', 'share', 'payment_start'], true)) {
+        return;
+    }
+    global $wpdb;
+    $table = linka_newyear_tables()['events'];
+    $utm = linka_newyear_utm($input);
+    $wpdb->query($wpdb->prepare(
+        "INSERT INTO {$table} (day,source,channel,event,total) VALUES (%s,%s,%s,%s,1)
+        ON DUPLICATE KEY UPDATE total=total+1",
+        gmdate('Y-m-d'), linka_newyear_settings()['seasonal'] ? 'newyear-2026' : 'evergreen',
+        $utm['utm_source'] ?? 'direct', $event
+    ));
+}
+
+function linka_newyear_document_start(string $title): void
+{
+    $url = linka_newyear_assets();
+    echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
+    echo '<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>' . esc_html($title) . '</title>';
+    echo '<link rel="stylesheet" href="' . esc_url($url . '/form.css?v=20261208') . '"></head><body>';
+}
+
+function linka_newyear_html(): string
+{
+    $settings = linka_newyear_settings();
+    $settings['total'] = $settings['total'] !== '' ? number_format((float) $settings['total'], 0, ',', ' ') : null;
+    $asset_url = linka_newyear_assets() . '/assets';
+    $base_url = 'https://newyear.nkolinka.ru';
+    $form_url = home_url('/newyear-form/');
+    ob_start();
+    require __DIR__ . '/landing.php';
+    $html = (string) ob_get_clean();
+    if (!empty($settings['copy'])) {
+        $document = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="UTF-8">' . $html);
+        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg)]') as $node) {
+            $key = hash('sha256', trim($node->nodeValue));
+            if (isset($settings['copy'][$key]) && $settings['copy'][$key] !== '') {
+                preg_match('/^(\s*)(.*?)(\s*)$/us', $node->nodeValue, $parts);
+                $node->nodeValue = ($parts[1] ?? '') . $settings['copy'][$key] . ($parts[3] ?? '');
+            }
+        }
+        $html = str_replace('<?xml encoding="UTF-8">', '', $document->saveHTML());
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+    }
+    return $html;
+}
+
+function linka_newyear_route(): void
+{
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+    if (!in_array($path, ['/newyear/', '/newyear-form/', '/newyear-result/', '/newyear-event/'], true)) {
+        return;
+    }
+    status_header(200);
+    nocache_headers();
+    header('Referrer-Policy: no-referrer');
+    if ($path === '/newyear-event/') {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST'
+            && ($_SERVER['HTTP_ORIGIN'] ?? '') === 'https://newyear.nkolinka.ru') {
+            linka_newyear_event(is_string($_POST['event'] ?? null) ? $_POST['event'] : '', $_POST);
+        }
+        status_header(204);
+        exit;
+    }
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'HEAD') {
+        status_header(405);
+        header('Allow: GET, HEAD');
+        exit;
+    }
+    if ($path === '/newyear/') {
+        header('Content-Type: text/html; charset=UTF-8');
+        echo linka_newyear_html();
+    } elseif ($path === '/newyear-form/') {
+        header_remove('X-Frame-Options');
+        header("Content-Security-Policy: frame-ancestors 'self' https://newyear.nkolinka.ru");
+        linka_newyear_document_start('Поддержать LINKa');
+        echo linka_nko_render_donation_fields(null, true);
+        echo '<script src="' . esc_url(linka_newyear_assets() . '/form.js?v=20261208') . '" defer></script></body></html>';
+    } else {
+        header("Content-Security-Policy: frame-ancestors 'none'");
+        linka_newyear_result();
+    }
+    exit;
+}
+
+function linka_newyear_result(): void
+{
+    $id = isset($_GET['p']) && is_string($_GET['p']) && ctype_digit($_GET['p']) ? (int) $_GET['p'] : 0;
+    $key = $_GET['key'] ?? '';
+    $valid = $id > 0 && is_string($key) && hash_equals(linka_newyear_result_key($id), $key);
+    $payment = $valid ? linka_nko_get_payment_by_id($id) : null;
+    if ($payment === null) {
+        status_header(404);
+    }
+    linka_newyear_document_start('Ваше пожертвование — LINKa');
+    echo '<main class="result"><a class="wordmark" href="https://newyear.nkolinka.ru">LINKa</a>';
+    if ($payment === null) {
+        echo '<h1>Не удалось найти платёж</h1><p>Проверьте ссылку из платёжной системы или напишите на feedback@linka.su.</p>';
+    } elseif ($payment->status === 'succeeded') {
+        echo '<h1>Спасибо, что верите в нас!</h1><p>Благодарим вас за поддержку нашего проекта. Благодаря вам мы можем продолжать своё дело, развивать технологии и открывать новые возможности для людей с инвалидностью.</p><p>Вместе мы можем больше!</p><p>С уважением и благодарностью,<br>команда LINKa</p>';
+        echo '<p><a class="button" href="https://t.me/share/url?url=https%3A%2F%2Fnewyear.nkolinka.ru%2F%3Futm_source%3Dshare%26utm_medium%3Dtelegram">Поделиться кампанией ♡</a></p>';
+    } elseif (in_array($payment->status, ['canceled', 'cancelled', 'failed'], true)) {
+        echo '<h1>Платёж не завершён</h1><p>Деньги не подтверждены. Можно вернуться к форме и попробовать снова. Если деньги списались, не повторяйте оплату до проверки — напишите на feedback@linka.su.</p>';
+    } else {
+        echo '<h1>Проверяем оплату</h1><p>Подтверждение может прийти чуть позже. Само возвращение с платёжной страницы ещё не означает, что платёж завершён. Обновите страницу через некоторое время. Повторно платить не нужно.</p><p><button class="button" onclick="location.reload()">Проверить ещё раз</button></p>';
+    }
+    echo '<p><a href="https://newyear.nkolinka.ru/#donate">Вернуться к кампании</a> · <a href="https://nkolinka.ru/">Основной сайт</a></p></main></body></html>';
+}
+
+function linka_newyear_error($message, $title = '', $args = []): void
+{
+    $status = is_array($args) ? (int) ($args['response'] ?? 500) : 500;
+    status_header($status >= 400 && $status <= 599 ? $status : 500);
+    nocache_headers();
+    linka_newyear_document_start('Не удалось продолжить оплату — LINKa');
+    echo '<main class="result"><a class="wordmark" href="https://newyear.nkolinka.ru">LINKa</a><h1>Не удалось продолжить оплату</h1><p>';
+    echo esc_html(is_string($message) ? wp_strip_all_tags($message) : 'Попробуйте позднее.');
+    echo '</p><p>Если деньги уже списались, не повторяйте оплату до проверки. Напишите на feedback@linka.su.</p><a class="button" href="https://newyear.nkolinka.ru/#donate">Вернуться к форме</a></main></body></html>';
+    exit;
+}
