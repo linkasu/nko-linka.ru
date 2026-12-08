@@ -17,7 +17,7 @@
 - `scripts/newyear-preview.php`: read-only фикстуры `?seasonal=0` и `?photos=1`.
   Production-БД и платёжные секреты в preview не используются; POST запрещён.
 
-## Результаты до CI
+## Проверки интерфейса
 
 | Пункт архива | Результат |
 |---|---|
@@ -58,4 +58,30 @@
 
 Реальные списания, возвраты, отправка писем и физические устройства
 не проверялись. Существующую платёжную логику и production-настройки
-эта редакция не меняет. CI и production-проверка будут записаны после завершения.
+эта редакция не меняет.
+
+## CI и production
+
+- Независимый correctness review не выявил дефектов.
+- [Container CI](https://github.com/linkasu/nko-linka.ru/actions/runs/48114163441)
+  для `c7140fdf4c8908af4f70d40e90dfc00c2dd709ce` — success:
+  синтаксис, unit и изолированные database integration, включая новые assertions.
+- GHCR digest: `sha256:8a5dd5f466b981d28c690374d6c23f64b9d9811e885d7fa8658be30554bb31aa`.
+  Все 24 файла overlay сопоставлены с checkout; `--check` выполнен до `--apply`.
+- Проверенный gzip-дамп:
+  `/home/aacidov/nko-linka-db/backups/nko-linka-wordpress-20261208T170633Z.sql.gz`,
+  SHA-256 `f7f449e35927678071605d4cb565d3bd45678ee2d1c984bdf464f0e8d63791a5`.
+- Файлы WordPress, конфигурации и инвентарь uploads:
+  `/srv/linka/backups/newyear-archive-20261208-MKACRb/`.
+- Применён только newyear overlay. Контейнер, ядро WordPress и платёжный
+  overlay не заменялись. После обновления WordPress сообщает версию 7.2.
+  Хеш runtime-настроек до/после совпал; суммы, фото и редактируемые тексты
+  автоматически не перезаписывались.
+- Публичный DOM показывает оба фото, правильный alt, CTA и бордовый
+  полужирный акцент без плашки. UTM переходят в форму, шкала остаётся 21%.
+- Штатный редактор отрендерен read-only: все поля `screen` присутствуют,
+  SQL-отчёт без ошибок. Сохранение production-настроек ради проверки не выполнялось.
+- Страница, форма, второе фото, OG, шрифты, основная админка — HTTP 200;
+  `/readyz.php` — ready; admin/internal поддомена — 404.
+- Публичный Lighthouse: Accessibility / Best Practices / SEO — 100,
+  failures отсутствуют. PHP Fatal/Warning/Parse errors за время проверки — 0.
