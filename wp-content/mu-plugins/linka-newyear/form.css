@@ -15,7 +15,7 @@ legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50
 .donation-form__frequency label{border:0}
 .donation-form__frequency label:has(input:checked),.donation-form__amounts>label:has(input:checked){color:#fffdf8;background:#8c303c;border-color:#8c303c}
 .donation-form__frequency input,.donation-form__amounts>label:not(.donation-form__custom-amount) input{position:absolute;opacity:0;width:1px;height:1px}
-label:has(input:focus-visible){outline:3px solid #234839;outline-offset:-3px}
+.donation-form__frequency label:has(input:focus-visible),.donation-form__amounts>label:has(input[type=radio]:focus-visible){outline:3px solid #234839;outline-offset:-3px}
 .donation-form__custom-amount{grid-column:1/-1}
 .donation-form__form>label:not(.donation-form__consent),.donation-form__details>label:not(.donation-form__consent),.donation-form__custom-amount{display:flex;flex-direction:column;gap:7px}
 input[type=text],input[type=email],input[type=number]{display:block;width:100%;min-height:48px;border:1px solid #b5c1b0;background:#fffdf8;color:#234839;border-radius:10px;padding:10px 12px;font:16px/1.4 Manrope,Arial,sans-serif}

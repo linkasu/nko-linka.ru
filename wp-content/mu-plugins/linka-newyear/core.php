@@ -179,7 +179,7 @@ function linka_newyear_document_start(string $title): void
     $url = linka_newyear_assets();
     echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
     echo '<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>' . esc_html($title) . '</title>';
-    echo '<link rel="stylesheet" href="' . esc_url($url . '/form.css?v=20261208-nina') . '"></head><body>';
+    echo '<link rel="stylesheet" href="' . esc_url($url . '/form.css?v=20261208-nina-2') . '"></head><body>';
 }
 
 function linka_newyear_html(): string
