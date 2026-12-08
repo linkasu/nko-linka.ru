@@ -97,3 +97,31 @@ CI `Container`: прежние donation/security/recurring/campaign провер
 не восстанавливать. Campaign webhook/runner не откатывать старой версией.
 Будущие изменения donation-модуля согласовывать с campaign overlay;
 newyear overlay содержит только собственные файлы и не подменяет платежи.
+
+## Опубликовано 08.12.2026
+
+- Платёжный overlay: `9f0c9028098c7609ca155394955123f6a18e0971`.
+  Интерфейс и редактор: `d7c399407157069aaa2bcf866d882cb396a7673b`.
+  [Финальный Container CI](https://github.com/linkasu/nko-linka.ru/actions/runs/48036688887) — success.
+  GHCR финального интерфейса: `sha256:96bca70d9c5abf43d2c9ba96606c1b7067d95f8e1b7be8a0d8ef4125ffa0cb3d`.
+- Оба manifest сопоставлены с исходниками checkout, перед apply выполнены
+  dry-run. Ядро WordPress 7.1.5, контейнер и runner не заменялись.
+- Проверенный дамп: `/home/aacidov/nko-linka-db/backups/nko-linka-wordpress-20261208T093023Z.sql.gz`,
+  SHA-256 `cbed4a981c43201a9953c1835d3d34bcf701d0d4e3d1ea1ebf416de2005827ff`.
+  Архивы WordPress, конфигураций и инвентарь uploads:
+  `/srv/linka/backups/newyear-20261208-tHebRp/`.
+- Добавлены только новый A `51.250.34.165` и DNS challenge поддомена.
+  Для нового сертификата владелец отдельно разрешил downloader существующему
+  серверному service account. Таймер обновления включён; `linka.su` не менялся.
+- По скриншотам исправлены переносы записок на 320 px и выход декора за край
+  планшета. На публичной странице 320/390/768/1440 px scrollWidth равен
+  ширине viewport. Проверены реальные фото, локальные шрифты, UTM до формы,
+  ежемесячный режим, другая сумма, два согласия, auto-height iframe и Escape меню.
+- Финальный Lighthouse: Accessibility 100, Best Practices 100, SEO 100;
+  failures отсутствуют. Консоль публичной страницы без ошибок.
+- `/readyz.php` — ready; форма, OG и шрифты — 200; admin/internal/PHP
+  на поддомене — 404; страница результата с неверным HMAC — 404.
+  Редактор и SQL-отчёт проверены read-only в штатном административном контексте.
+- Реальное списание, возврат, доставка письма и физические телефоны не
+  проверялись. Чистый итог пока скрыт: ответственного за ручную сверку
+  необходимо назначить до его публикации.
