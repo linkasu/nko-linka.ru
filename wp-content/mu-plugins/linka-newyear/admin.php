@@ -80,15 +80,15 @@ function linka_newyear_admin(): void
     $seen = [];
     foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg)]') as $node) {
         $text = trim($node->nodeValue);
-        if (mb_strlen($text) < 8 || is_numeric(str_replace(' ', '', $text))) {
+        if (mb_strlen($text) < 2 || is_numeric(str_replace(' ', '', $text))) {
             continue;
         }
-        $key = hash('sha256', $text);
+        $key = linka_newyear_copy_key($node);
         if (isset($seen[$key])) {
             continue;
         }
         $seen[$key] = true;
-        echo '<p style="max-width:850px"><label><span>' . esc_html(mb_strimwidth($text, 0, 130, '…')) . '</span><textarea class="large-text" rows="2" name="copy[' . $key . ']">' . esc_textarea($saved_copy[$key] ?? $text) . '</textarea></label></p>';
+        echo '<p style="max-width:850px"><label><span>' . esc_html(mb_strimwidth($text, 0, 130, '…')) . '</span><textarea class="large-text" rows="2" name="copy[' . $key . ']">' . esc_textarea($saved_copy[$key] ?? $saved_copy[hash('sha256', $text)] ?? $text) . '</textarea></label></p>';
     }
     libxml_clear_errors();
     libxml_use_internal_errors($previous);

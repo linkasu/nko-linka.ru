@@ -49,14 +49,25 @@ foreach ([100, 2000, 300000] as $amount) {
 update_option('linka_newyear_settings', ['seasonal' => true], false);
 $_SERVER['REQUEST_METHOD'] = 'GET';
 wp_set_current_user(get_user_by('login', 'campaign_admin')->ID);
+require_once ABSPATH . 'wp-admin/includes/template.php';
 ob_start();
 linka_newyear_admin();
 $admin = ob_get_clean();
 ny_check($wpdb->last_error === '' && str_contains($admin, 'newyear-2026') && str_contains($admin, 'evergreen'), 'Admin accounting must show historical and current sources.');
+ny_check(str_contains($admin, '>сказать</textarea>') && str_contains($admin, '>что</textarea>'), 'Every word of the heading must be editable, including short text nodes.');
 update_option('linka_newyear_settings', ['seasonal' => true, 'copy' => [
     hash('sha256', 'Поэтому сейчас нам очень нужна ваша поддержка!') => 'Тест <script>alert(1)</script>',
 ]], false);
 $html = linka_newyear_html();
 ny_check(str_contains($html, '&lt;script&gt;') && !str_contains($html, '<script>alert(1)</script>'), 'Edited copy must remain text, not executable markup.');
+update_option('linka_newyear_settings', ['seasonal' => true], false);
+$document = new DOMDocument();
+@$document->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
+$nodes = (new DOMXPath($document))->query('//em[text()="желания"]');
+ny_check($nodes->length === 2, 'The fixture must cover equal words in two headings.');
+$key = linka_newyear_copy_key($nodes->item(0)->firstChild);
+update_option('linka_newyear_settings', ['seasonal' => true, 'copy' => [$key => 'пожелания']], false);
+$html = linka_newyear_html();
+ny_check(substr_count($html, '<em>пожелания</em>') === 1 && substr_count($html, '<em>желания</em>') === 1, 'Editing one heading must not change another heading with equal words.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);
 echo "Newyear WordPress integration checks passed\n";

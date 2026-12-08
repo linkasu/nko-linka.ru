@@ -182,10 +182,11 @@ function linka_newyear_html(): string
         $previous = libxml_use_internal_errors(true);
         $document->loadHTML('<?xml encoding="UTF-8">' . $html);
         foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg)]') as $node) {
-            $key = hash('sha256', trim($node->nodeValue));
-            if (isset($settings['copy'][$key]) && $settings['copy'][$key] !== '') {
+            $key = linka_newyear_copy_key($node);
+            $value = $settings['copy'][$key] ?? $settings['copy'][hash('sha256', trim($node->nodeValue))] ?? '';
+            if ($value !== '') {
                 preg_match('/^(\s*)(.*?)(\s*)$/us', $node->nodeValue, $parts);
-                $node->nodeValue = ($parts[1] ?? '') . $settings['copy'][$key] . ($parts[3] ?? '');
+                $node->nodeValue = ($parts[1] ?? '') . $value . ($parts[3] ?? '');
             }
         }
         $html = str_replace('<?xml encoding="UTF-8">', '', $document->saveHTML());
@@ -193,6 +194,11 @@ function linka_newyear_html(): string
         libxml_use_internal_errors($previous);
     }
     return $html;
+}
+
+function linka_newyear_copy_key(DOMNode $node): string
+{
+    return hash('sha256', $node->getNodePath() . '|' . trim($node->nodeValue));
 }
 
 function linka_newyear_route(): void
