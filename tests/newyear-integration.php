@@ -68,6 +68,8 @@ ny_check($nodes->length === 2, 'The fixture must cover equal words in two headin
 $key = linka_newyear_copy_key($nodes->item(0)->firstChild);
 update_option('linka_newyear_settings', ['seasonal' => true, 'copy' => [$key => 'пожелания']], false);
 $html = linka_newyear_html();
-ny_check(substr_count($html, '<em>пожелания</em>') === 1 && substr_count($html, '<em>желания</em>') === 1, 'Editing one heading must not change another heading with equal words.');
+@$document->loadHTML('<?xml encoding="UTF-8">' . $html);
+$xpath = new DOMXPath($document);
+ny_check($xpath->query('//em[text()="пожелания"]')->length === 1 && $xpath->query('//em[text()="желания"]')->length === 1, 'Editing one heading must not change another heading with equal words.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);
 echo "Newyear WordPress integration checks passed\n";
