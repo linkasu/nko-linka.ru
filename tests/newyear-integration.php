@@ -108,6 +108,28 @@ $html = linka_newyear_html();
 $xpath = new DOMXPath($document);
 ny_check($xpath->query('//em[text()="пожелания"]')->length === 1 && $xpath->query('//em[text()="желания"]')->length === 1, 'Editing one heading must not change another heading with equal words.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);
+$baseline = new DOMDocument();
+@$baseline->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
+$share_node = (new DOMXPath($baseline))->query('//*[@id="copy-link"]/text()')->item(0);
+$share_key = linka_newyear_copy_key($share_node);
+foreach (['', " \n", '<p><br></p>', '<p>&nbsp;</p>'] as $empty) {
+    update_option('linka_newyear_settings', ['seasonal' => true, 'supporters' => $empty], false);
+    ny_check(!str_contains(linka_newyear_html(), 'id="supporters"'), 'Empty rich text must not publish a supporters block.');
+}
+update_option('linka_newyear_settings', ['seasonal' => true,
+    'supporters' => '<p>Компания для CI</p><p><img src="https://example.test/logo.png" alt="Логотип" onerror="alert(1)"></p><script>alert(1)</script>',
+    'copy' => [$share_key => 'Тестовая ссылка'],
+], false);
+$supported = new DOMDocument();
+@$supported->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
+$sx = new DOMXPath($supported);
+ny_check($sx->query('//aside[@id="supporters"]')->length === 1
+    && $sx->query('//*[@id="supporters"]//img[@alt="Логотип"]')->length === 1, 'Supporters must render approved names and logos.');
+ny_check($sx->query('//*[@id="supporters"]//script | //*[@id="supporters"]//*[@onerror]')->length === 0, 'Supporter HTML must remove scripts and event handlers.');
+ny_check($sx->evaluate('normalize-space(//*[@id="copy-link"])') === 'Тестовая ссылка', 'Supporters must not change existing copy node paths.');
+update_option('linka_newyear_settings', ['seasonal' => true, 'total' => '0', 'goal' => '1500000', 'total_date' => '2026-12-09'], false);
+ny_check(str_contains(linka_newyear_html(), 'aria-valuenow="0"') && str_contains(linka_newyear_html(), '<strong>0 ₽</strong>'), 'A zero manual total must display as zero, not disappear.');
+update_option('linka_newyear_settings', ['seasonal' => true], false);
 $final = new DOMDocument();
 @$final->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
 $wish_texts = [];

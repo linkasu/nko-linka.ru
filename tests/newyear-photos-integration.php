@@ -45,6 +45,9 @@ $cropped = $result['data'];
 photo_check($cropped['id'] !== $original && $cropped['width'] === 860 && $cropped['height'] === 720, 'Cropping must create a correctly sized new attachment.');
 photo_check(hash_file('sha256', $original_file) === $hash && wp_get_attachment_metadata($original) === $metadata, 'Native crop must not alter the original file or attachment metadata.');
 
+$with_supporters = get_option('linka_newyear_settings');
+$with_supporters['supporters'] = '<p>CI: supporters survive photo-only saving</p>';
+update_option('linka_newyear_settings', $with_supporters, false);
 $before = get_option('linka_newyear_settings');
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_POST = ['_wpnonce' => wp_create_nonce('linka_newyear_settings'), 'save_photos' => '1',
@@ -80,7 +83,7 @@ $assert_denied = static function (): void {
     } finally {
         ob_end_clean();
     }
-    photo_check($denied && get_option('linka_newyear_settings') === $before, 'Invalid nonce or insufficient capability must deny saving without changing settings.');
+photo_check($denied && get_option('linka_newyear_settings') === $before, 'Invalid nonce or insufficient capability must deny saving without changing settings.');
 };
 $_POST['_wpnonce'] = 'invalid';
 $_REQUEST = $_POST;
@@ -88,6 +91,9 @@ $assert_denied();
 wp_set_current_user(0);
 $assert_denied();
 wp_set_current_user($admin->ID);
+$clean = get_option('linka_newyear_settings');
+$clean['supporters'] = '';
+update_option('linka_newyear_settings', $clean, false);
 $preview = linka_newyear_html(true);
 photo_check(!str_contains($preview, '<script') && !str_contains($preview, '<iframe') && str_contains($preview, 'photo-preview-placeholder'), 'Preview must not load payment frames or analytics scripts.');
 photo_check(substr_count($preview, 'data-photo=') === 3 && str_contains(linka_newyear_html(), 'id="donation-form"'), 'Preview must reuse all photo slots without disabling the real form.');

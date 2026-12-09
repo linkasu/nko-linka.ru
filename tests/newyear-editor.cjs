@@ -113,10 +113,24 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
                 width: el.getBoundingClientRect().width, text: el.textContent.trim().slice(0, 80) }))
         }));
         assert.ok(overflow.width <= overflow.viewport, JSON.stringify(overflow));
+        await page.locator('#ny_supporters-html').click();
+        await page.locator('#ny_supporters').fill('<p>Компания для CI</p>');
+        await page.locator('[name="total"]').fill('0');
+        await page.locator('[name="goal"]').fill('1500000');
+        await page.locator('[name="total_date"]').fill('2026-12-09');
+        await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
+        let publicHtml = await (await page.request.get('http://127.0.0.1:8080/newyear/')).text();
+        assert.ok(publicHtml.includes('id="supporters"') && publicHtml.includes('Компания для CI'));
+        assert.ok(publicHtml.includes('aria-valuenow="0"'));
+        await page.locator('#ny_supporters-html').click();
+        await page.locator('#ny_supporters').fill('<p>&nbsp;</p>');
+        await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
+        publicHtml = await (await page.request.get('http://127.0.0.1:8080/newyear/')).text();
+        assert.ok(!publicHtml.includes('id="supporters"'));
         assert.deepEqual(errors, []);
         assert.deepEqual(actions, []);
         assert.deepEqual(external, []);
-        console.log('Photo editor browser checks passed: native crop, original restore, both viewports, safe save, no external/payment actions');
+        console.log('Photo editor browser checks passed: native crop, original restore, both viewports, safe save, supporters save/clear, zero total, no external/payment actions');
     } finally {
         await browser.close();
     }

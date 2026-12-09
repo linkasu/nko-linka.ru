@@ -34,7 +34,7 @@ function get_option($key, $default = false) {
     if ($key !== 'linka_newyear_settings') {
         return $default;
     }
-    $settings = ['seasonal' => ($_GET['seasonal'] ?? '1') !== '0', 'total' => '320000', 'goal' => '1500000', 'total_date' => '2026-12-08'];
+    $settings = ['seasonal' => ($_GET['seasonal'] ?? '1') !== '0', 'total' => '0', 'goal' => '1500000', 'total_date' => '2026-12-09'];
     if (($_GET['photos'] ?? '') === '1') {
         foreach (['hero', 'people', 'screen'] as $name) {
             $settings[$name] = content_url('/mu-plugins/linka-newyear/assets/tech-screen.webp');

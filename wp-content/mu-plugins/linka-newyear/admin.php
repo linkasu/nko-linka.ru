@@ -18,6 +18,7 @@ function linka_newyear_admin(): void
         check_admin_referer('linka_newyear_settings');
         $input = wp_unslash($_POST);
         $photos = linka_newyear_photo_input($input, $settings);
+        $supporters = $input['supporters'] ?? $settings['supporters'];
         $total = is_string($input['total'] ?? null) ? trim($input['total']) : '';
         $date = is_string($input['total_date'] ?? null) ? $input['total_date'] : '';
         $goal = is_string($input['goal'] ?? null) ? trim($input['goal']) : '';
@@ -29,6 +30,8 @@ function linka_newyear_admin(): void
             $settings = array_replace($settings, $photos);
             update_option('linka_newyear_settings', array_replace((array) get_option('linka_newyear_settings', []), $photos), false);
             echo '<div class="notice notice-success"><p>Фотографии сохранены. Остальные настройки страницы не изменены.</p></div>';
+        } elseif (!is_string($supporters) || strlen($supporters) > 20000) {
+            echo '<div class="notice notice-error"><p>Содержимое блока партнёров должно быть текстом не длиннее 20 КБ. Изменения не сохранены.</p></div>';
         } elseif ($amounts === null) {
             echo '<div class="notice notice-error"><p>Укажите до 8 разных целых сумм от 100 до 300 000 ₽ через запятую. Включите 1000 ₽ — сумму по умолчанию.</p></div>';
         } elseif ($goal !== '' && !preg_match('/^[1-9][0-9]{0,8}$/D', $goal)) {
@@ -42,6 +45,7 @@ function linka_newyear_admin(): void
             $settings['total_date'] = $total === '' ? '' : $date;
             $settings['goal'] = $goal;
             $settings['amounts'] = $amounts;
+            $settings['supporters'] = linka_newyear_supporters_html($supporters);
             $settings = array_replace($settings, $photos);
             foreach ((array) ($input['copy'] ?? []) as $key => $value) {
                 if (preg_match('/^[a-f0-9]{64}$/D', $key) && is_string($value) && strlen($value) <= 12000) {
@@ -63,6 +67,8 @@ function linka_newyear_admin(): void
     echo '<p>Оставьте сумму пустой, чтобы её не показывать. Включайте только поступившие после комиссии средства, вычитая подтверждённые возвраты. Переводы по реквизитам — только по выписке с подтверждённой принадлежностью кампании. Сумма не обновляется автоматически.</p>';
     echo '<p><label>Цель для шкалы, ₽ <input name="goal" type="number" min="1" max="999999999" step="1" value="' . esc_attr($settings['goal']) . '"></label> Оставьте пустой, чтобы убрать шкалу и цель.</p>';
     echo '<p><label>Предложенные суммы через запятую <input class="large-text" style="max-width:600px" name="amounts" value="' . esc_attr(implode(', ', $settings['amounts'])) . '"></label></p>';
+    echo '<h2><label for="ny_supporters">Нас поддерживают</label></h2><p>Добавьте только подтверждённые названия, ссылки и логотипы через «Добавить медиафайл». Пока поле пустое, блока на сайте нет. Для публикации используйте «Сохранить страницу».</p>';
+    wp_editor($settings['supporters'], 'ny_supporters', ['textarea_name' => 'supporters', 'textarea_rows' => 5, 'teeny' => true]);
     echo '<h2>Тексты страницы</h2><p>Изменения не затрагивают рамки, фотографии и форму. Юридические согласия и ограничения платежей редактируются отдельно.</p>';
     $document = new DOMDocument();
     $previous = libxml_use_internal_errors(true);
@@ -77,7 +83,7 @@ function linka_newyear_admin(): void
     require __DIR__ . '/landing.php';
     $document->loadHTML('<?xml encoding="UTF-8">' . ob_get_clean());
     $seen = [];
-    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg)]') as $node) {
+    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters"])]') as $node) {
         $text = trim($node->nodeValue);
         if (mb_strlen($text) < 2 || is_numeric(str_replace(' ', '', $text))) {
             continue;

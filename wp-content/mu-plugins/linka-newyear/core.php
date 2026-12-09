@@ -9,7 +9,7 @@ function linka_newyear_settings(): array
         'seasonal' => true, 'total' => '', 'total_date' => '', 'goal' => '',
         'hero' => '', 'people' => '', 'screen' => '',
         'hero_scale' => 1, 'hero_x' => 50, 'hero_y' => 0,
-        'copy' => [], 'amounts' => [500, 1000, 2000, 3000, 5000],
+        'copy' => [], 'supporters' => '', 'amounts' => [500, 1000, 2000, 3000, 5000],
     ], (array) get_option('linka_newyear_settings', []));
 }
 
@@ -48,6 +48,16 @@ function linka_newyear_amounts(string $input): ?array
 function linka_newyear_assets(): string
 {
     return content_url('/mu-plugins/linka-newyear');
+}
+
+function linka_newyear_supporters_html(string $content): string
+{
+    if (trim($content) === '') {
+        return '';
+    }
+    $html = force_balance_tags(wp_kses_post($content));
+    $text = html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    return preg_match('/[^\s\x{00a0}]/u', $text) || preg_match('/<img\b/i', $html) ? $html : '';
 }
 
 function linka_newyear_photo_style(array $settings, string $photo): string
@@ -243,7 +253,7 @@ function linka_newyear_html(bool $preview = false): string
         $document = new DOMDocument();
         $previous = libxml_use_internal_errors(true);
         $document->loadHTML('<?xml encoding="UTF-8">' . $html);
-        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg)]') as $node) {
+        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters"])]') as $node) {
             $key = linka_newyear_copy_key($node);
             $value = $settings['copy'][$key] ?? $settings['copy'][hash('sha256', trim($node->nodeValue))] ?? '';
             if ($value !== '') {
