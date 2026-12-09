@@ -50,6 +50,10 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         assert.equal(await page.locator('#ny-photo-preview').getAttribute('src'), null);
         await page.locator('#ny-hero-scale').evaluate(input => { input.value = '1.5'; input.dispatchEvent(new Event('input', { bubbles: true })); });
         assert.equal(await preview.locator('img[data-photo="hero"]').evaluate(img => img.style.transform), 'scale(1.5)');
+        const peopleBefore = await page.locator('#ny-people-id').inputValue();
+        await page.locator('[data-photo="people"] [data-photo-action="select"]').click();
+        await page.locator('.media-modal:visible .media-modal-close').click();
+        assert.equal(await page.locator('#ny-people-id').inputValue(), peopleBefore);
         await page.locator('[data-photo="people"] [data-photo-action="select"]').click();
         await page.locator('.media-modal:visible .media-router .media-menu-item').filter({ hasText: /Upload files|Загрузить файлы/ }).click();
         await page.locator('input[type="file"]').last().setInputFiles('wp-content/mu-plugins/linka-newyear/assets/original-people.jpg');
@@ -62,6 +66,10 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         assert.equal((await (await page.request.get('http://127.0.0.1:8080/newyear/')).text()).includes(uploaded), false);
         const source = await page.locator('#ny-hero-original-id').inputValue();
         const originalBefore = await page.locator('#ny-hero-id').inputValue();
+        await page.locator('[data-photo="hero"] [data-photo-action="crop"]').click();
+        await page.locator('.media-modal:visible .media-button-insert').waitFor();
+        await page.locator('.media-modal:visible .media-modal-close').click();
+        assert.equal(await page.locator('#ny-hero-id').inputValue(), originalBefore);
         await page.locator('[data-photo="hero"] [data-photo-action="crop"]').click();
         const crop = page.locator('.media-modal:visible .media-button-insert');
         await crop.waitFor();
@@ -93,9 +101,9 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         await Promise.all([page.waitForNavigation(), page.locator('#ny-save-photos').click()]);
         await page.reload();
         assert.equal(await page.locator('#ny-hero-id').inputValue(), source);
-        await page.screenshot({ path: '/tmp/newyear-editor-desktop.png', fullPage: true });
+        await page.locator('#ny-photo-editor').screenshot({ path: '/tmp/newyear-editor-desktop.png' });
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.screenshot({ path: '/tmp/newyear-editor-mobile.png', fullPage: true });
+        await page.locator('#ny-photo-editor').screenshot({ path: '/tmp/newyear-editor-mobile.png' });
         const overflow = await page.evaluate(() => ({
             viewport: innerWidth, width: document.documentElement.scrollWidth,
             elements: [...document.querySelectorAll('#wpbody-content *')].filter(el => {

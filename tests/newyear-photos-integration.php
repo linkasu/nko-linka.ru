@@ -68,6 +68,26 @@ ob_start();
 linka_newyear_admin();
 ob_end_clean();
 photo_check(get_option('linka_newyear_settings') === $after, 'An invalid attachment must leave the published settings untouched.');
+$assert_denied = static function (): void {
+    $before = get_option('linka_newyear_settings');
+    $denied = false;
+    ob_start();
+    try {
+        linka_newyear_admin();
+    } catch (RuntimeException $error) {
+        if ($error->getMessage() !== 'photo-ajax-complete') throw $error;
+        $denied = true;
+    } finally {
+        ob_end_clean();
+    }
+    photo_check($denied && get_option('linka_newyear_settings') === $before, 'Invalid nonce or insufficient capability must deny saving without changing settings.');
+};
+$_POST['_wpnonce'] = 'invalid';
+$_REQUEST = $_POST;
+$assert_denied();
+wp_set_current_user(0);
+$assert_denied();
+wp_set_current_user($admin->ID);
 $preview = linka_newyear_html(true);
 photo_check(!str_contains($preview, '<script') && !str_contains($preview, '<iframe') && str_contains($preview, 'photo-preview-placeholder'), 'Preview must not load payment frames or analytics scripts.');
 photo_check(substr_count($preview, 'data-photo=') === 3 && str_contains(linka_newyear_html(), 'id="donation-form"'), 'Preview must reuse all photo slots without disabling the real form.');

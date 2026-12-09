@@ -2,6 +2,10 @@
     margin-block: 24px;
 }
 
+.ny-report-table {
+    overflow-x: auto;
+}
+
 #ny-photo-editor .ny-editor-layout {
     display: grid;
     grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);

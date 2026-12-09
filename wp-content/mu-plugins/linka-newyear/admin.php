@@ -142,7 +142,7 @@ function linka_newyear_admin_report(): void
     $rows = $wpdb->get_results("SELECT a.source,COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.utm,'$.utm_source')),'direct') AS channel,p.frequency,p.status,COUNT(*) AS payments,SUM(p.amount_value) AS amount
         FROM {$table} a INNER JOIN {$payments} p ON p.id=a.payment_id OR (a.subscription_id IS NOT NULL AND p.subscription_id=a.subscription_id)
         GROUP BY a.source,channel,p.frequency,p.status ORDER BY a.source,channel,p.status");
-    echo '<h2>Учёт онлайн-платежей</h2><p>Включает последующие списания по подпискам исходной кампании. Суммы здесь до комиссии, без вычитания возвратов — это не публичное «Собрано». Для чистого итога нужна сверка с ЮKassa и банковской выпиской.</p><table class="widefat striped"><thead><tr><th>Источник</th><th>UTM-канал</th><th>Периодичность</th><th>Статус</th><th>Платежей</th><th>Сумма до комиссии, ₽</th></tr></thead><tbody>';
+    echo '<h2>Учёт онлайн-платежей</h2><p>Включает последующие списания по подпискам исходной кампании. Суммы здесь до комиссии, без вычитания возвратов — это не публичное «Собрано». Для чистого итога нужна сверка с ЮKassa и банковской выпиской.</p><div class="ny-report-table" role="region" aria-label="Учёт онлайн-платежей" tabindex="0"><table class="widefat striped"><thead><tr><th>Источник</th><th>UTM-канал</th><th>Периодичность</th><th>Статус</th><th>Платежей</th><th>Сумма до комиссии, ₽</th></tr></thead><tbody>';
     foreach ((array) $rows as $row) {
         echo '<tr>';
         foreach ([$row->source, $row->channel, $row->frequency, $row->status, $row->payments, $row->amount] as $value) {
@@ -150,10 +150,10 @@ function linka_newyear_admin_report(): void
         }
         echo '</tr>';
     }
-    echo '</tbody></table><h2>Источники и действия за последние 90 дней</h2><p>Обезличенные счётчики действий, не уникальные посетители. IP, cookies, ФИО и email в эти счётчики не сохраняются.</p>';
+    echo '</tbody></table></div><h2>Источники и действия за последние 90 дней</h2><p>Обезличенные счётчики действий, не уникальные посетители. IP, cookies, ФИО и email в эти счётчики не сохраняются.</p>';
     $events = linka_newyear_tables()['events'];
     $rows = $wpdb->get_results("SELECT source,channel,event,SUM(total) AS total FROM {$events} WHERE day >= UTC_DATE() - INTERVAL 90 DAY GROUP BY source,channel,event ORDER BY source,channel,event");
-    echo '<table class="widefat striped"><thead><tr><th>Кампания</th><th>Канал</th><th>Действие</th><th>Количество</th></tr></thead><tbody>';
+    echo '<div class="ny-report-table" role="region" aria-label="Источники и действия" tabindex="0"><table class="widefat striped"><thead><tr><th>Кампания</th><th>Канал</th><th>Действие</th><th>Количество</th></tr></thead><tbody>';
     foreach ((array) $rows as $row) {
         echo '<tr>';
         foreach ([$row->source, $row->channel, $row->event, $row->total] as $value) {
@@ -161,5 +161,5 @@ function linka_newyear_admin_report(): void
         }
         echo '</tr>';
     }
-    echo '</tbody></table>';
+    echo '</tbody></table></div>';
 }
