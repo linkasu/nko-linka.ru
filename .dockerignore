@@ -5,7 +5,8 @@
 .env.*
 docs
 content
-scripts
+scripts/*
+!scripts/newyear-originals.php
 backups
 remote
 tmp
