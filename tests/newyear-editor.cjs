@@ -95,8 +95,16 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         assert.equal(await page.locator('#ny-hero-id').inputValue(), source);
         await page.screenshot({ path: '/tmp/newyear-editor-desktop.png', fullPage: true });
         await page.setViewportSize({ width: 390, height: 844 });
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         await page.screenshot({ path: '/tmp/newyear-editor-mobile.png', fullPage: true });
+        const overflow = await page.evaluate(() => ({
+            viewport: innerWidth, width: document.documentElement.scrollWidth,
+            elements: [...document.querySelectorAll('#wpbody-content *')].filter(el => {
+                const r = el.getBoundingClientRect();
+                return r.right > innerWidth && r.width > 0 && !el.closest('.ny-preview-shell');
+            }).slice(0, 15).map(el => ({ tag: el.tagName, id: el.id, class: el.className,
+                width: el.getBoundingClientRect().width, text: el.textContent.trim().slice(0, 80) }))
+        }));
+        assert.ok(overflow.width <= overflow.viewport, JSON.stringify(overflow));
         assert.deepEqual(errors, []);
         assert.deepEqual(actions, []);
         assert.deepEqual(external, []);
