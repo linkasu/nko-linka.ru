@@ -120,7 +120,12 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         await page.locator('[name="total_date"]').fill('2026-12-09');
         await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
         let publicHtml = await (await page.request.get('http://127.0.0.1:8080/newyear/')).text();
-        assert.ok(publicHtml.includes('id="supporters"') && publicHtml.includes('Компания для CI'));
+        const supportersText = await page.evaluate(html => new DOMParser().parseFromString(html, 'text/html')
+            .getElementById('supporters')?.textContent, publicHtml);
+        assert.ok(supportersText?.includes('Компания для CI'), JSON.stringify({
+            supportersText, notices: await page.locator('.notice').allTextContents(),
+            saved: await page.locator('#ny_supporters').inputValue()
+        }));
         assert.ok(publicHtml.includes('aria-valuenow="0"'));
         await page.locator('#ny_supporters-html').click();
         await page.locator('#ny_supporters').fill('<p>&nbsp;</p>');
