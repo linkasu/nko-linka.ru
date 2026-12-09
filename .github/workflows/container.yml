@@ -158,7 +158,7 @@ jobs:
             -e WORDPRESS_DB_HOST=127.0.0.1:33306 -e WORDPRESS_DB_NAME=campaigns_ci \
             -e WORDPRESS_DB_USER=campaign_test -e WORDPRESS_DB_PASSWORD=test_only \
             -e 'WORDPRESS_CONFIG_EXTRA=define("WP_HOME","http://127.0.0.1:8080"); define("WP_SITEURL","http://127.0.0.1:8080"); if(!defined("DISABLE_WP_CRON")) define("DISABLE_WP_CRON",true); if(!defined("WP_HTTP_BLOCK_EXTERNAL")) define("WP_HTTP_BLOCK_EXTERNAL",true);' \
-            -v "$PWD/tests:/tests:ro" --entrypoint sh "$LOCAL_IMAGE" -ec '
+            -v "$PWD/tests:/tests:ro" "$LOCAL_IMAGE" sh -ec '
             cp -a /usr/src/wordpress/. /var/www/html/
             cp /var/www/html/wp-config-docker.php /var/www/html/wp-config.php
             php -d zend.assertions=1 /tests/campaigns-integration.php
@@ -168,7 +168,7 @@ jobs:
             php /usr/local/share/linka-newyear/originals.php --apply
             php -d zend.assertions=1 /tests/newyear-photos-integration.php
             chown -R www-data:www-data /var/www/html/wp-content/uploads
-            exec /usr/local/bin/linka-nko-entrypoint.sh apache2-foreground'
+            exec apache2-foreground'
           ready=0
           for attempt in $(seq 1 90); do
             if curl --fail --silent http://127.0.0.1:8080/healthz.php >/dev/null; then ready=1; break; fi
