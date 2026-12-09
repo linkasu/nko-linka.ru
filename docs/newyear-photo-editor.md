@@ -93,3 +93,38 @@ Hosted CI дополнительно выполняет:
 у mobile обрезано только пустое поле справа.
 
 Реальные списания, возвраты, письма и физические телефоны не проверяются.
+
+## Результат проверки и готовность к выпуску
+
+Все проверки прошли в [Container #48342229285](https://github.com/linkasu/nko-linka.ru/actions/runs/48342229285),
+commit `324be8ea8f4cb71fb8277113092cd8d9ded90c34`.
+Проверены также отмена выбора/обрезки и отказ сохранения без nonce/прав.
+На телефоне старые таблицы отчётов теперь прокручиваются внутри своих
+контейнеров, не растягивая страницу; их данные и запросы не менялись.
+
+Скриншоты редактора из изолированного WordPress:
+[desktop](screenshots/newyear-editor-20261209/newyear-editor-desktop.png) ·
+[mobile](screenshots/newyear-editor-20261209/newyear-editor-mobile.png).
+Это тестовые настройки после проверки восстановления исходника, не новая
+публичная композиция. На мобильном снимке редактора выбран desktop-preview;
+мобильный лендинг показан на отдельном снимке выше.
+
+Проверенный image:
+`ghcr.io/linkasu/nko-linka-wordpress@sha256:f722d1842f57262ab083658da2c2087175f720e0b09f0f6660d63af213953d47`.
+Он ещё **не установлен в production**: финальный архив требует согласования
+перед публикацией. Текущий релиз остаётся `67624cfcff712249d9d78468cec3afbef19ade33`.
+Перед будущей выкладкой повторить проверку состояния и актуальности бэкапа.
+
+### Изменённые файлы
+
+- Сборка и проверки: `.dockerignore`, `.github/workflows/container.yml`,
+  `infra/wordpress/Dockerfile`.
+- WordPress: `wp-content/mu-plugins/linka-newyear.php`;
+  в `wp-content/mu-plugins/linka-newyear/` — `admin.php`, `core.php`,
+  `landing.php`, `style.css`, новые `editor.js`, `editor.css`,
+  `assets/original-hero.jpg`, `assets/original-people.jpg`, `assets/original-screen.jpg`.
+- Скрипты: `scripts/newyear-originals.php`, `scripts/newyear-preview.php`.
+- Тесты: `tests/newyear-integration.php`, `tests/newyear-photos.php`,
+  `tests/newyear-photos-integration.php`, `tests/newyear-editor.cjs`.
+- Документация: `docs/newyear.md`, этот документ и четыре снимка
+  в `docs/screenshots/newyear-editor-20261209/`.
