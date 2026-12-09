@@ -32,6 +32,7 @@ add_filter('wp_die_ajax_handler', static fn() => static function (): void {
 }, PHP_INT_MAX);
 $_POST = ['id' => $original, 'nonce' => wp_create_nonce('image_editor-' . $original), 'context' => 'linka-newyear',
     'cropDetails' => ['x1' => 100, 'y1' => 480, 'width' => 860, 'height' => 720, 'dst_width' => 860, 'dst_height' => 720]];
+$_REQUEST = $_POST;
 ob_start();
 try {
     wp_ajax_crop_image();
@@ -39,7 +40,7 @@ try {
     if ($error->getMessage() !== 'photo-ajax-complete') throw $error;
 }
 $result = json_decode(ob_get_clean(), true);
-photo_check(($result['success'] ?? false) === true, 'Native cropping failed.');
+photo_check(($result['success'] ?? false) === true, 'Native cropping failed: ' . wp_json_encode($result));
 $cropped = $result['data'];
 photo_check($cropped['id'] !== $original && $cropped['width'] === 860 && $cropped['height'] === 720, 'Cropping must create a correctly sized new attachment.');
 photo_check(hash_file('sha256', $original_file) === $hash && wp_get_attachment_metadata($original) === $metadata, 'Native crop must not alter the original file or attachment metadata.');
