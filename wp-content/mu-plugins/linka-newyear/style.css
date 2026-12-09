@@ -2,7 +2,7 @@
 @font-face{font-family:Cormorant;src:url("assets/fonts/cormorant-latin.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap;unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Manrope;src:url("assets/fonts/manrope.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Manrope;src:url("assets/fonts/manrope-latin.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap;unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{--milk:#f8f3eb;--forest:#234839;--burgundy:#8c303c;--gold:#bd9755;--sage:#e7ebdf;--ink:#262b25;--line:rgba(35,72,57,.22)}
+:root{--milk:#f8f3eb;--forest:#234839;--burgundy:#8c303c;--gold:#c5a46d;--sage:#e7ebdf;--ink:#262b25;--line:rgba(35,72,57,.22)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:20px}
 body{margin:0;background:radial-gradient(ellipse at 70% 20%,#fffaf5 0,transparent 65%),var(--milk);color:var(--ink);font:clamp(13.5px,1.32vw,16px)/1.25 Manrope,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -100,14 +100,15 @@ body[data-seasonal="true"] .results-strip:after{content:"";position:absolute;rig
 .statistics>div{display:flex;flex-direction:column;align-items:center}
 .statistics strong{font-family:Georgia,"Times New Roman",serif;font-size:clamp(38px,4.6vw,57px);line-height:.95;letter-spacing:-.025em;font-weight:400;color:var(--forest);white-space:nowrap}
 .statistics span{font-size:12px;line-height:1.12;margin-top:1px;text-align:center}
+.statistic-description{font-size:12px;line-height:1.3;text-align:center;margin-top:7px;max-width:220px;color:var(--forest)}
 .caption{font-size:9px;line-height:1.2;text-align:center;margin-top:6px}
 .results-story{border-left:1px solid #7d8a7266;padding-left:25px;font-size:12px;line-height:1.2}
-.results-closing{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:20px;color:var(--burgundy);text-align:center;margin-top:5px}
+.results-closing{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:20px;color:var(--forest);text-align:center;margin-top:5px}
 .support-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:27px;align-items:start;padding-block:4px 12px}
 .team{padding:0}
 .letter h2{color:var(--burgundy);font-size:clamp(26px,2.65vw,33px);margin-bottom:7px}
 .letter-copy p{font-size:inherit;line-height:1.23}
-.letter-copy .letter-important{color:var(--burgundy);font-weight:700;margin-block:16px}
+.letter-copy .letter-important{color:var(--burgundy);font-size:12px;line-height:1.4;font-weight:500;background:#f5e6e1;border-radius:16px;padding:10px 14px;margin-block:16px}
 .letter-copy strong{display:block;color:var(--burgundy);font-size:18px;line-height:1.15;margin-bottom:3px}
 .letter-copy .serif-lead{font-family:Manrope,Arial,sans-serif;font-weight:700;font-size:14px;margin-top:9px}
 .signature{font-family:Manrope,Arial,sans-serif;font-size:inherit;line-height:1.25}
@@ -118,6 +119,7 @@ body[data-seasonal="true"] .results-strip:after{content:"";position:absolute;rig
 .donate-intro{font-size:11.5px;line-height:1.17;max-width:310px;margin:auto}
 .donation-progress{margin-top:10px}
 .donation-progress>p:first-child{display:flex;justify-content:space-between;gap:8px;font-size:11px;text-align:left}
+.donation-progress>p:first-child strong{white-space:nowrap}
 .progress-track{height:15px;border-radius:20px;background:#ded4c3;overflow:hidden;margin-top:4px}
 .progress-track>span{display:block;height:100%;min-width:0;max-width:100%;overflow:hidden;border-radius:inherit;background:linear-gradient(90deg,#ad4c58,#8c303c);color:white;text-align:center;font-size:9px;line-height:15px}
 .progress-date{font-size:9px;text-align:right;margin-top:2px;color:#5a6254}
@@ -266,6 +268,7 @@ body[data-seasonal="false"] .eyebrow{padding-left:0}
   .statistics{gap:15px}
   .statistics strong{font-size:51px}
   .statistics span{font-size:15px;line-height:1.3;margin-top:5px}
+  .statistic-description{font-size:14px;line-height:1.4}
   .caption{font-size:12px;line-height:1.4;margin-top:13px}
   .results-story{border:0;border-top:1px solid var(--line);padding:14px 0 0;margin-top:15px;font-size:16px;line-height:1.4;text-align:center}
   .results-closing{font-size:24px;line-height:1.15;margin-top:12px}
@@ -274,7 +277,7 @@ body[data-seasonal="false"] .eyebrow{padding-left:0}
   .letter h2{font-size:31px;line-height:1.08;margin-bottom:12px}
   .letter-copy p{font-size:16px;line-height:1.4}
   .letter-copy p+p{margin-top:11px}
-  .letter-copy .letter-important{margin-block:18px}
+  .letter-copy .letter-important{font-size:14px;margin-block:18px}
   .letter-copy strong{font-size:19px;line-height:1.3;margin-bottom:6px}
   .letter-copy .serif-lead{font-size:17px;line-height:1.4;margin-top:14px}
   .letter-copy .signature{margin-top:15px}

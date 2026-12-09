@@ -246,7 +246,7 @@ function linka_newyear_route(): void
     } elseif ($path === '/newyear-form/') {
         header_remove('X-Frame-Options');
         header("Content-Security-Policy: frame-ancestors 'self' https://newyear.nkolinka.ru");
-        linka_newyear_document_start('Поддержать LINKa');
+        linka_newyear_document_start('Поддержать «Линку»');
         echo linka_nko_render_donation_fields(null, true);
         echo '<script src="' . esc_url(linka_newyear_assets() . '/form.js?v=20261208-nina') . '" defer></script></body></html>';
     } else {
@@ -265,12 +265,12 @@ function linka_newyear_result(): void
     if ($payment === null) {
         status_header(404);
     }
-    linka_newyear_document_start('Ваше пожертвование — LINKa');
-    echo '<main class="result"><a class="wordmark" href="https://newyear.nkolinka.ru">LINKa</a>';
+    linka_newyear_document_start('Ваше пожертвование — Линка');
+    echo '<main class="result"><a class="wordmark" href="https://newyear.nkolinka.ru">Линка</a>';
     if ($payment === null) {
         echo '<h1>Не удалось найти платёж</h1><p>Проверьте ссылку из платёжной системы или напишите на feedback@linka.su.</p>';
     } elseif ($payment->status === 'succeeded') {
-        echo '<h1>Спасибо, что верите в нас!</h1><p>Благодарим вас за поддержку нашего проекта. Благодаря вам мы можем продолжать своё дело, развивать технологии и открывать новые возможности для людей с инвалидностью.</p><p>Вместе мы можем больше!</p><p>С уважением и благодарностью,<br>команда LINKa</p>';
+        echo '<h1>Спасибо, что верите в нас!</h1><p>Благодарим вас за поддержку нашего проекта. Благодаря вам мы можем продолжать своё дело, развивать технологии и открывать новые возможности для людей с инвалидностью.</p><p>Вместе мы можем больше!</p><p>С уважением и благодарностью,<br>команда «Линки»</p>';
         echo '<p><a class="button" href="https://t.me/share/url?url=https%3A%2F%2Fnewyear.nkolinka.ru%2F%3Futm_source%3Dshare%26utm_medium%3Dtelegram">Поделиться кампанией ♡</a></p>';
     } elseif (in_array($payment->status, ['canceled', 'cancelled', 'failed'], true)) {
         echo '<h1>Платёж не завершён</h1><p>Деньги не подтверждены. Можно вернуться к форме и попробовать снова. Если деньги списались, не повторяйте оплату до проверки — напишите на feedback@linka.su.</p>';
@@ -285,8 +285,8 @@ function linka_newyear_error($message, $title = '', $args = []): void
     $status = is_array($args) ? (int) ($args['response'] ?? 500) : 500;
     status_header($status >= 400 && $status <= 599 ? $status : 500);
     nocache_headers();
-    linka_newyear_document_start('Не удалось продолжить оплату — LINKa');
-    echo '<main class="result"><a class="wordmark" href="https://newyear.nkolinka.ru">LINKa</a><h1>Не удалось продолжить оплату</h1><p>';
+    linka_newyear_document_start('Не удалось продолжить оплату — Линка');
+    echo '<main class="result"><a class="wordmark" href="https://newyear.nkolinka.ru">Линка</a><h1>Не удалось продолжить оплату</h1><p>';
     echo esc_html(is_string($message) ? wp_strip_all_tags($message) : 'Попробуйте позднее.');
     echo '</p><p>Если деньги уже списались, не повторяйте оплату до проверки. Напишите на feedback@linka.su.</p><a class="button" href="https://newyear.nkolinka.ru/#donate">Вернуться к форме</a></main></body></html>';
     exit;

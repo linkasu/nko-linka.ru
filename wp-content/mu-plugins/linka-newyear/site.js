@@ -112,7 +112,7 @@
     track('share');
     try {
       await navigator.share({ title, url: shareURL('native') });
-      status.textContent = 'Спасибо, что рассказываете о LINKa!';
+      status.textContent = 'Спасибо, что рассказываете о Линке!';
     } catch (error) {
       if (error.name !== 'AbortError') status.textContent = 'Не удалось поделиться. Можно скопировать ссылку ниже.';
     }

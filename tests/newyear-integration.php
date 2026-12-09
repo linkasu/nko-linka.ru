@@ -33,6 +33,12 @@ ny_check(!str_contains($html, '838'), 'Unconfirmed third statistic must be absen
 $document = new DOMDocument();
 @$document->loadHTML('<?xml encoding="UTF-8">' . $html);
 $xpath = new DOMXPath($document);
+ny_check(!str_contains($xpath->query('//body')->item(0)->textContent, 'LINK'), 'Public brand copy must use Cyrillic, not the technical Latin name.');
+ny_check($xpath->evaluate('normalize-space(//section[@id="results"]//h2)') === 'За каждой цифрой — история человека', 'Nina’s direct heading correction takes precedence over the archived copy.');
+ny_check($xpath->query('//p[text()="Благодаря Линке эти мечты могут стать реальностью."]')->length === 1, 'The wishes conclusion must name Linka as requested in the chat.');
+ny_check($xpath->query('//p[@class="statistic-description"]')->length === 2, 'Both confirmed programs must explain their purpose.');
+ny_check(!str_contains($html, 'club82453180') && str_contains($html, 'https://vk.com/share.php'), 'Remove the unconfirmed group, not the independent VK sharing action.');
+ny_check(str_ends_with($xpath->query('//div[@class="footer-registration"]/p[last()]/text()')->item(0)->getNodePath(), '/p[3]/text()'), 'Removing the community link must not invalidate an unchanged footer text key.');
 ny_check($xpath->query('//div[@class="technology-photos"]/figure/img')->length === 2, 'Both technology photographs must remain in evergreen mode.');
 ny_check($xpath->query('//img[@alt="Дети смотрят на экран ноутбука с заданием в картинках"]')->length === 1, 'The screen photo must have its approved description.');
 ny_check($xpath->query('//div[@class="letter-copy"]/p[@class="signature"]/following-sibling::a[@href="#donate"]')->length === 1, 'The team letter must end with an anchor to the existing form.');
@@ -56,6 +62,7 @@ foreach ([100, 2000, 300000] as $amount) {
 update_option('linka_newyear_settings', ['seasonal' => true, 'total' => '320000', 'goal' => '1500000', 'total_date' => '2026-12-08'], false);
 $html = linka_newyear_html();
 ny_check(str_contains($html, 'aria-valuenow="21"') && str_contains($html, '320 000') && str_contains($html, '1 500 000'), 'Confirmed goal and net total must render as 21 percent.');
+ny_check(str_contains($html, 'Поступило на счёт:') && str_contains($html, 'За вычетом комиссии и подтверждённых возвратов.'), 'The confirmed net figure must not be presented as gross donations.');
 update_option('linka_newyear_settings', ['seasonal' => true, 'total' => '320000', 'goal' => '', 'total_date' => '2026-12-08'], false);
 $html = linka_newyear_html();
 ny_check(!str_contains($html, 'role="progressbar"') && str_contains($html, '320 000'), 'Removing the goal must retain a verified total without a progress bar.');
@@ -98,4 +105,13 @@ $html = linka_newyear_html();
 $xpath = new DOMXPath($document);
 ny_check($xpath->query('//em[text()="пожелания"]')->length === 1 && $xpath->query('//em[text()="желания"]')->length === 1, 'Editing one heading must not change another heading with equal words.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);
+$_GET = ['p' => (string) $first, 'key' => linka_newyear_result_key($first)];
+foreach (['pending' => 'Проверяем оплату', 'succeeded' => 'Спасибо, что верите в нас!', 'canceled' => 'Платёж не завершён'] as $status => $heading) {
+    $wpdb->update(linka_nko_donation_tables()['payments'], ['status' => $status], ['id' => $first]);
+    ob_start();
+    linka_newyear_result();
+    $result = ob_get_clean();
+    ny_check(str_contains($result, $heading) && !str_contains($result, 'LINKa'), 'Result copy must use Cyrillic and reflect the server-confirmed payment status.');
+}
+$_GET = [];
 echo "Newyear WordPress integration checks passed\n";
