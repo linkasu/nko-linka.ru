@@ -17,12 +17,19 @@ function linka_newyear_admin(): void
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         check_admin_referer('linka_newyear_settings');
         $input = wp_unslash($_POST);
+        $photos = linka_newyear_photo_input($input, $settings);
         $total = is_string($input['total'] ?? null) ? trim($input['total']) : '';
         $date = is_string($input['total_date'] ?? null) ? $input['total_date'] : '';
         $goal = is_string($input['goal'] ?? null) ? trim($input['goal']) : '';
         $amounts = linka_newyear_amounts(is_string($input['amounts'] ?? null) ? $input['amounts'] : '');
         $valid_date = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-        if ($amounts === null) {
+        if ($photos === null) {
+            echo '<div class="notice notice-error"><p>Выберите доступную фотографию JPEG, PNG или WebP из медиатеки. Масштаб должен быть от 100 до 200%, положение — от 0 до 100%. Изменения не сохранены.</p></div>';
+        } elseif (isset($input['save_photos'])) {
+            $settings = array_replace($settings, $photos);
+            update_option('linka_newyear_settings', array_replace((array) get_option('linka_newyear_settings', []), $photos), false);
+            echo '<div class="notice notice-success"><p>Фотографии сохранены. Остальные настройки страницы не изменены.</p></div>';
+        } elseif ($amounts === null) {
             echo '<div class="notice notice-error"><p>Укажите до 8 разных целых сумм от 100 до 300 000 ₽ через запятую. Включите 1000 ₽ — сумму по умолчанию.</p></div>';
         } elseif ($goal !== '' && !preg_match('/^[1-9][0-9]{0,8}$/D', $goal)) {
             echo '<div class="notice notice-error"><p>Укажите цель положительным целым числом рублей или оставьте поле пустым.</p></div>';
@@ -35,13 +42,7 @@ function linka_newyear_admin(): void
             $settings['total_date'] = $total === '' ? '' : $date;
             $settings['goal'] = $goal;
             $settings['amounts'] = $amounts;
-            foreach (['hero', 'people', 'screen'] as $name) {
-                $settings[$name] = esc_url_raw(is_string($input[$name] ?? null) ? $input[$name] : '');
-                $settings[$name . '_scale'] = max(1, min(2, (float) ($input[$name . '_scale'] ?? 1)));
-                foreach (['x', 'y'] as $axis) {
-                    $settings[$name . '_' . $axis] = max(0, min(100, (int) ($input[$name . '_' . $axis] ?? 50)));
-                }
-            }
+            $settings = array_replace($settings, $photos);
             foreach ((array) ($input['copy'] ?? []) as $key => $value) {
                 if (preg_match('/^[a-f0-9]{64}$/D', $key) && is_string($value) && strlen($value) <= 12000) {
                     $settings['copy'][$key] = sanitize_textarea_field($value);
@@ -51,25 +52,17 @@ function linka_newyear_admin(): void
             echo '<div class="notice notice-success"><p>Сохранено. Проверьте фотографию на компьютере и телефоне.</p></div>';
         }
     }
-    echo '<div class="wrap"><h1>Новогодняя кампания LINKa</h1><p><a href="https://newyear.nkolinka.ru/" target="_blank" rel="noopener">Открыть лендинг ↗</a></p>';
+    echo '<div class="wrap"><h1>Новогодняя кампания «Линки»</h1><p><a href="https://newyear.nkolinka.ru/" target="_blank" rel="noopener">Открыть лендинг ↗</a></p>';
     echo '<p>Пожертвования — на уставную деятельность АНО, без срока окончания. Цель шкалы не меняет правовое назначение пожертвований и не закрывает форму автоматически.</p>';
     echo '<form method="post">';
     wp_nonce_field('linka_newyear_settings');
+    linka_newyear_photo_editor($settings);
     echo '<h2>Сезон и подтверждённый итог</h2><p><label><input type="checkbox" name="seasonal" value="1" ' . checked((bool) $settings['seasonal'], true, false) . '> Новогодние тексты и декор</label></p>';
     echo '<p>После отключения новые платежи относятся к постоянному сбору. Старые подписки остаются в новогодней кампании. Публичный итог всегда относится к новогодней кампании.</p>';
     echo '<p><label>Подтверждённое поступление, ₽ <input name="total" type="number" min="0" max="999999999" step="1" value="' . esc_attr($settings['total']) . '"></label> <label>Дата сверки <input name="total_date" type="date" max="' . esc_attr(gmdate('Y-m-d')) . '" value="' . esc_attr($settings['total_date']) . '"></label></p>';
     echo '<p>Оставьте сумму пустой, чтобы её не показывать. Включайте только поступившие после комиссии средства, вычитая подтверждённые возвраты. Переводы по реквизитам — только по выписке с подтверждённой принадлежностью кампании. Сумма не обновляется автоматически.</p>';
     echo '<p><label>Цель для шкалы, ₽ <input name="goal" type="number" min="1" max="999999999" step="1" value="' . esc_attr($settings['goal']) . '"></label> Оставьте пустой, чтобы убрать шкалу и цель.</p>';
     echo '<p><label>Предложенные суммы через запятую <input class="large-text" style="max-width:600px" name="amounts" value="' . esc_attr(implode(', ', $settings['amounts'])) . '"></label></p>';
-    echo '<h2>Фотографии</h2><p>Можно загрузить уже кадрированный файл. Масштаб и положение меняют фотографию внутри маски; форма, гирлянда и декор остаются отдельно. Для главного фото используйте крупный план мальчика и сотрудницы.</p>';
-    foreach (['hero' => 'Главное фото', 'people' => 'Девочка со взрослыми', 'screen' => 'Экран программы'] as $name => $label) {
-        echo '<fieldset style="border:1px solid #ccd0d4;padding:16px;margin:16px 0;max-width:850px"><legend><strong>' . esc_html($label) . '</strong></legend>';
-        echo '<input id="ny-' . esc_attr($name) . '" name="' . esc_attr($name) . '" class="large-text" type="url" value="' . esc_attr($settings[$name]) . '" aria-label="URL фотографии"><p><button class="button media-button" type="button" data-field="ny-' . esc_attr($name) . '">Выбрать или загрузить фото</button></p>';
-        foreach (['scale' => ['Масштаб', 1, 2, .05, 1], 'x' => ['Положение по горизонтали', 0, 100, 1, 50], 'y' => ['Положение по вертикали', 0, 100, 1, 50]] as $key => [$title, $min, $max, $step, $default]) {
-            echo '<p><label>' . esc_html($title) . ' <input type="number" name="' . esc_attr($name . '_' . $key) . '" min="' . $min . '" max="' . $max . '" step="' . $step . '" value="' . esc_attr((string) ($settings[$name . '_' . $key] ?? $default)) . '"></label></p>';
-        }
-        echo '</fieldset>';
-    }
     echo '<h2>Тексты страницы</h2><p>Изменения не затрагивают рамки, фотографии и форму. Юридические согласия и ограничения платежей редактируются отдельно.</p>';
     $document = new DOMDocument();
     $previous = libxml_use_internal_errors(true);
@@ -99,9 +92,42 @@ function linka_newyear_admin(): void
     libxml_clear_errors();
     libxml_use_internal_errors($previous);
     submit_button('Сохранить страницу');
-    echo '</form><script>document.querySelectorAll(".media-button").forEach(button=>button.addEventListener("click",()=>{const picker=wp.media({title:"Фотография LINKa",library:{type:"image"},multiple:false});picker.on("select",()=>{document.getElementById(button.dataset.field).value=picker.state().get("selection").first().toJSON().url;});picker.open();}));</script>';
+    echo '</form>';
     linka_newyear_admin_report();
     echo '</div>';
+}
+
+function linka_newyear_photo_editor(array $settings): void
+{
+    echo '<section id="ny-photo-editor"><h2>Фотографии и предпросмотр</h2>';
+    echo '<p>Загрузите оригинал или выберите его из медиатеки. Обрезка создаёт отдельную копию — исходник не меняется. Рамки, гирлянда, веточки и звёзды остаются отдельными.</p>';
+    echo '<p>Для главного фото оставьте в фокусе мальчика и сотрудницу. Используйте только обычное кадрирование, без изменения людей и дорисовывания фона.</p>';
+    echo '<noscript><p>Для медиатеки и живого предпросмотра необходимо включить JavaScript.</p></noscript>';
+    echo '<div class="ny-editor-layout"><div class="ny-editor-controls">';
+    foreach (['hero' => 'Главное фото', 'people' => 'Девочка со взрослыми', 'screen' => 'Экран программы'] as $name => $label) {
+        $default_url = linka_newyear_photo_url([], $name);
+        echo '<fieldset data-photo="' . $name . '" data-default-url="' . esc_url($default_url) . '"><legend>' . esc_html($label) . '</legend>';
+        echo '<img class="ny-editor-thumb" src="' . esc_url(linka_newyear_photo_url($settings, $name)) . '" alt="' . esc_attr($label) . ' — файл фотографии">';
+        echo '<input type="hidden" id="ny-' . $name . '" name="' . $name . '" value="' . esc_attr($settings[$name] ?? '') . '">';
+        foreach (['id', 'original-id'] as $suffix) {
+            $key = $name . '_' . str_replace('-', '_', $suffix);
+            echo '<input type="hidden" id="ny-' . $name . '-' . $suffix . '" name="' . $key . '" value="' . esc_attr((string) ($settings[$key] ?? 0)) . '">';
+        }
+        echo '<p><button class="button" type="button" data-photo-action="select">Выбрать или загрузить</button> <button class="button" type="button" data-photo-action="crop">Кадрировать оригинал</button></p>';
+        echo '<p><button class="button" type="button" data-photo-action="restore">Восстановить оригинал</button> <button class="button" type="button" data-photo-action="reset">Сбросить положение</button></p>';
+        foreach (['scale' => ['Масштаб', 1, 2, .05, 1], 'x' => ['По горизонтали', 0, 100, 1, 50], 'y' => ['По вертикали', 0, 100, 1, 50]] as $key => [$title, $min, $max, $step, $default]) {
+            $field = $name . '_' . $key;
+            echo '<p><label for="ny-' . $name . '-' . $key . '">' . esc_html($title) . '</label> <output for="ny-' . $name . '-' . $key . '"></output>';
+            echo '<input type="range" id="ny-' . $name . '-' . $key . '" name="' . $field . '" data-setting="' . $key . '" min="' . $min . '" max="' . $max . '" step="' . $step . '" value="' . esc_attr((string) ($settings[$field] ?? $default)) . '"></p>';
+        }
+        echo '</fieldset>';
+    }
+    echo '<button id="ny-save-photos" class="button button-primary" type="submit" name="save_photos" value="1" formnovalidate>Сохранить фотографии</button>';
+    echo '<p id="ny-photo-status" role="status" aria-live="polite">До сохранения изменения видны только в предпросмотре.</p></div>';
+    echo '<div class="ny-preview-panel"><h3>Предпросмотр сайта</h3>';
+    echo '<p><button class="button" type="button" data-preview-width="1440" aria-pressed="true">Компьютер · 1440 px</button> <button class="button" type="button" data-preview-width="390" aria-pressed="false">Телефон · 390 px</button></p>';
+    echo '<div class="ny-preview-shell"><iframe id="ny-photo-preview" title="Предпросмотр лендинга без публикации" sandbox="allow-same-origin" srcdoc="' . esc_attr(linka_newyear_html(true)) . '"></iframe></div>';
+    echo '<p>Внутри предпросмотра можно прокручивать страницу. Платежи, ссылки и аналитика отключены.</p></div></div></section>';
 }
 
 function linka_newyear_admin_report(): void

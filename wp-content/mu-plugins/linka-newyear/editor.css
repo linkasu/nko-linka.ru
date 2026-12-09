@@ -1,0 +1,132 @@
+#ny-photo-editor {
+    margin-block: 24px;
+}
+
+#ny-photo-editor .ny-editor-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+}
+
+#ny-photo-editor .ny-editor-controls,
+#ny-photo-editor .ny-preview-panel {
+    min-width: 0;
+}
+
+#ny-photo-editor fieldset[data-photo] {
+    min-width: 0;
+    margin: 0 0 20px;
+    padding: 16px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+    background: #fff;
+}
+
+#ny-photo-editor fieldset[data-photo].is-active {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 1px #2271b1;
+}
+
+#ny-photo-editor legend {
+    padding-inline: 5px;
+    font-weight: 600;
+}
+
+#ny-photo-editor .ny-editor-thumb {
+    display: block;
+    width: 100%;
+    height: 160px;
+    margin-bottom: 12px;
+    object-fit: cover;
+    border-radius: 3px;
+    background: #f0f0f1;
+}
+
+#ny-photo-editor input[type="range"] {
+    width: 100%;
+    min-height: 28px;
+    margin-inline: 0;
+    accent-color: #2271b1;
+}
+
+#ny-photo-editor output {
+    display: inline-block;
+    min-width: 4em;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+#ny-photo-editor [data-photo-action],
+#ny-photo-editor [data-preview-width] {
+    margin-block: 3px;
+    white-space: normal;
+}
+
+#ny-photo-editor [data-preview-width][aria-pressed="true"] {
+    border-color: #135e96;
+    background: #135e96;
+    color: #fff;
+}
+
+#ny-photo-editor :is(button, input):focus-visible {
+    outline: 2px solid #2271b1;
+    outline-offset: 3px;
+}
+
+#ny-photo-editor .ny-preview-panel {
+    position: sticky;
+    top: 46px;
+}
+
+#ny-photo-editor .ny-preview-shell {
+    position: relative;
+    width: 100%;
+    margin-top: 12px;
+    overflow: hidden;
+    border: 1px solid #8c8f94;
+    box-sizing: border-box;
+    background: #f0f0f1;
+}
+
+#ny-photo-preview {
+    display: block;
+    width: 1440px;
+    max-width: none;
+    height: 900px;
+    border: 0;
+    transform-origin: top left;
+    background: #fff;
+}
+
+#ny-photo-status {
+    min-height: 1.5em;
+    margin-block: 12px;
+}
+
+@media (max-width: 1100px) {
+    #ny-photo-editor .ny-editor-layout {
+        grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+        gap: 16px;
+    }
+}
+
+@media (max-width: 782px) {
+    #ny-photo-editor :is([data-photo-action], [data-preview-width], #ny-save-photos) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    #ny-photo-editor input[type="range"] {
+        min-height: 44px;
+    }
+
+    #ny-photo-editor .ny-editor-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #ny-photo-editor .ny-preview-panel {
+        position: static;
+    }
+}

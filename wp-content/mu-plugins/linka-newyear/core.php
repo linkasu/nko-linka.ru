@@ -58,6 +58,51 @@ function linka_newyear_photo_style(array $settings, string $photo): string
     return "object-position:{$x}% {$y}%;transform:scale({$scale});transform-origin:{$x}% {$y}%";
 }
 
+function linka_newyear_photo_url(array $settings, string $photo, string $asset_url = ''): string
+{
+    $files = ['hero' => 'hero.webp?v=20261208-nina', 'people' => 'tech-people.webp', 'screen' => 'tech-screen.webp'];
+    return !empty($settings[$photo]) ? $settings[$photo] : ($asset_url ?: linka_newyear_assets() . '/assets') . '/' . $files[$photo];
+}
+
+function linka_newyear_photo_input(array $input, array $current): ?array
+{
+    $photos = [];
+    foreach (['hero', 'people', 'screen'] as $name) {
+        $url = $input[$name] ?? $current[$name] ?? '';
+        if (!is_string($url)) {
+            return null;
+        }
+        foreach (['_id', '_original_id'] as $suffix) {
+            $id = filter_var($input[$name . $suffix] ?? $current[$name . $suffix] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            if ($id === false || ($id && (get_post_type($id) !== 'attachment' || !current_user_can('edit_post', $id)
+                || !in_array(get_post_mime_type($id), ['image/jpeg', 'image/png', 'image/webp'], true)))) {
+                return null;
+            }
+            $photos[$name . $suffix] = $id;
+        }
+        if ($photos[$name . '_id']) {
+            $url = wp_get_attachment_url($photos[$name . '_id']);
+            if (!$url || !in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
+                return null;
+            }
+        } elseif ($url !== ($current[$name] ?? '')) {
+            // Legacy URLs may stay, but new pictures must come from the media library.
+            return null;
+        }
+        $photos[$name] = esc_url_raw($url);
+        foreach (['scale', 'x', 'y'] as $key) {
+            $value = $input[$name . '_' . $key] ?? $current[$name . '_' . $key] ?? ($key === 'scale' ? 1 : 50);
+            $value = filter_var($value, $key === 'scale' ? FILTER_VALIDATE_FLOAT : FILTER_VALIDATE_INT);
+            if ($value === false || !is_finite((float) $value)
+                || $value < ($key === 'scale' ? 1 : 0) || $value > ($key === 'scale' ? 2 : 100)) {
+                return null;
+            }
+            $photos[$name . '_' . $key] = $value;
+        }
+    }
+    return $photos;
+}
+
 function linka_newyear_tables(): array
 {
     global $wpdb;
@@ -182,14 +227,14 @@ function linka_newyear_document_start(string $title): void
     echo '<link rel="stylesheet" href="' . esc_url($url . '/form.css?v=20261208-nina-2') . '"></head><body>';
 }
 
-function linka_newyear_html(): string
+function linka_newyear_html(bool $preview = false): string
 {
     $settings = linka_newyear_settings();
     $settings['progress'] = linka_newyear_progress($settings);
     $settings['total'] = $settings['total'] !== '' ? number_format((float) $settings['total'], 0, ',', ' ') : null;
     $base_url = 'https://newyear.nkolinka.ru';
     // Same-origin fonts on the public landing; the embedded form stays on nkolinka.ru.
-    $asset_url = $base_url . '/wp-content/mu-plugins/linka-newyear/assets';
+    $asset_url = $preview ? linka_newyear_assets() . '/assets' : $base_url . '/wp-content/mu-plugins/linka-newyear/assets';
     $form_url = home_url('/newyear-form/');
     ob_start();
     require __DIR__ . '/landing.php';

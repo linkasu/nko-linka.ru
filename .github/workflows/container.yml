@@ -143,21 +143,60 @@ jobs:
           docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint sh "$LOCAL_IMAGE" -ec '
             find wp-content/mu-plugins/linka-newyear -name "*.php" -exec php -l {} \;
             php -l wp-content/mu-plugins/linka-newyear.php
-            php tests/newyear.php'
+            php tests/newyear.php
+            php tests/newyear-photos.php
+            php -l scripts/newyear-originals.php'
           node --check wp-content/mu-plugins/linka-newyear/site.js
           node --check wp-content/mu-plugins/linka-newyear/form.js
           node --check tests/newyear-form.browser.js
+          node --check wp-content/mu-plugins/linka-newyear/editor.js
+          node --check tests/newyear-editor.cjs
           node --test tests/campaign-public.test.mjs
           docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint sh "$LOCAL_IMAGE" -ec '
             for test in state admin payments public; do php -d zend.assertions=1 "tests/campaign-$test.php"; done'
-          docker run --rm --network host \
+          docker run -d --name newyear-editor-ci --network host \
             -e WORDPRESS_DB_HOST=127.0.0.1:33306 -e WORDPRESS_DB_NAME=campaigns_ci \
             -e WORDPRESS_DB_USER=campaign_test -e WORDPRESS_DB_PASSWORD=test_only \
+            -e 'WORDPRESS_CONFIG_EXTRA=define("WP_HOME","http://127.0.0.1:8080"); define("WP_SITEURL","http://127.0.0.1:8080"); if(!defined("DISABLE_WP_CRON")) define("DISABLE_WP_CRON",true); if(!defined("WP_HTTP_BLOCK_EXTERNAL")) define("WP_HTTP_BLOCK_EXTERNAL",true);' \
             -v "$PWD/tests:/tests:ro" --entrypoint sh "$LOCAL_IMAGE" -ec '
             cp -a /usr/src/wordpress/. /var/www/html/
             cp /var/www/html/wp-config-docker.php /var/www/html/wp-config.php
             php -d zend.assertions=1 /tests/campaigns-integration.php
-            php -d zend.assertions=1 /tests/newyear-integration.php'
+            php -d zend.assertions=1 /tests/newyear-integration.php
+            php /usr/local/share/linka-newyear/originals.php --check
+            php /usr/local/share/linka-newyear/originals.php --apply
+            php /usr/local/share/linka-newyear/originals.php --apply
+            php -d zend.assertions=1 /tests/newyear-photos-integration.php
+            chown -R www-data:www-data /var/www/html/wp-content/uploads
+            exec /usr/local/bin/linka-nko-entrypoint.sh apache2-foreground'
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz.php >/dev/null; then ready=1; break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' newyear-editor-ci)" != true ]; then docker logs newyear-editor-ci; exit 1; fi
+            sleep 2
+          done
+          docker logs newyear-editor-ci
+          test "$ready" = 1
+
+      - name: Photo editor browser acceptance
+        env:
+          NEWYEAR_BROWSER_TOOLS: ${{ runner.temp }}/newyear-browser
+        run: |
+          npm install --prefix "$NEWYEAR_BROWSER_TOOLS" --no-save playwright
+          "$NEWYEAR_BROWSER_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+          node tests/newyear-editor.cjs
+
+      - name: Save photo editor screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newyear-photo-editor
+          path: /tmp/newyear-editor-*.png
+          if-no-files-found: ignore
+
+      - name: Stop isolated editor
+        if: always()
+        run: docker stop newyear-editor-ci || true
 
       - name: Docker metadata
         if: github.event_name != 'pull_request' && needs.license-scope.outputs.deploy == 'true'

@@ -3,10 +3,11 @@
  * Standalone LINKa campaign presentation. Payment handling lives on nkolinka.ru.
  */
 $seasonal = !empty($settings['seasonal']);
+$preview = !empty($preview);
 $static_url = preg_replace('~/assets/?$~', '', $asset_url);
-$hero = !empty($settings['hero']) ? $settings['hero'] : $asset_url . '/hero.webp?v=20261208-nina';
-$people = !empty($settings['people']) ? $settings['people'] : $asset_url . '/tech-people.webp';
-$screen = !empty($settings['screen']) ? $settings['screen'] : $asset_url . '/tech-screen.webp';
+$hero = linka_newyear_photo_url($settings, 'hero', $asset_url);
+$people = linka_newyear_photo_url($settings, 'people', $asset_url);
+$screen = linka_newyear_photo_url($settings, 'screen', $asset_url);
 $og_image = $seasonal ? $asset_url . '/og.jpg?v=20261209' : $hero;
 $description = ($seasonal ? 'Новогодняя благотворительная кампания «Линки». ' : 'Поддержка «Линки». ') . 'Помогите нам продолжать создавать новые возможности для общения и обучения людей с инвалидностью.';
 $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5 4.8c-2.2-2.2-5.8-1.6-8.5 1.4C9.3 3.2 5.7 2.6 3.5 4.8c-3.1 3.1-.6 7.4 8.5 14.5 9.1-7.1 11.6-11.4 8.5-14.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
@@ -34,8 +35,8 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <meta name="twitter:title" content="Каждому есть что сказать">
 <meta name="twitter:description" content="<?php echo esc_attr($description); ?>">
 <meta name="twitter:image" content="<?php echo esc_url($og_image); ?>">
-<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261209-v3'); ?>">
-<script defer src="<?php echo esc_url($static_url . '/site.js?v=20261209-v3'); ?>"></script>
+<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261209-editor'); ?>">
+<?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/site.js?v=20261209-v3'); ?>"></script><?php endif; ?>
 </head>
 <body data-seasonal="<?php echo $seasonal ? 'true' : 'false'; ?>" data-canonical="<?php echo esc_url($base_url . '/'); ?>">
 <a class="skip-link" href="#main">Перейти к содержанию</a>
@@ -71,7 +72,7 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <p class="hero-invitation"><?php echo $seasonal ? 'Давайте вместе сделаем так, чтобы в новом году каждый мог быть услышан.' : 'Давайте вместе сделаем так, чтобы каждый мог быть услышан.'; ?></p>
 </div>
 <figure class="hero-portrait">
-<div class="photo-mat"><img src="<?php echo esc_url($hero); ?>" width="860" height="720" alt="Улыбающийся мальчик и сотрудница «Линки» на занятии за ноутбуком" fetchpriority="high" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'hero')); ?>"></div>
+<div class="photo-mat"><img data-photo="hero" src="<?php echo esc_url($hero); ?>" width="860" height="720" alt="Улыбающийся мальчик и сотрудница «Линки» на занятии за ноутбуком" fetchpriority="high" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'hero')); ?>"></div>
 <?php if ($seasonal) : ?>
 <svg class="garland holiday" viewBox="0 0 600 100" aria-hidden="true">
 <path d="M5 12Q290 125 595 7" fill="none" stroke="#64745B" stroke-width="1.5"/>
@@ -88,24 +89,25 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 </section>
 <section class="wishes section wrap" aria-labelledby="wishes-title">
 <?php if ($seasonal) : ?><img class="wishes-sprig holiday" src="<?php echo esc_url($asset_url . '/pine-sprig.webp'); ?>" alt="" width="140" height="92"><?php endif; ?>
+<?php if ($seasonal) : ?><span class="wish-stars holiday" aria-hidden="true"><span></span><span></span><span></span><span></span></span><?php endif; ?>
 <h2 id="wishes-title">Такие простые <em>желания</em></h2>
 <div class="wish-notes">
 <svg class="wish-string" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10Q600 125 1200 10" fill="none" stroke="#8C303C" stroke-width="1.5"/></svg>
 <svg class="wish-string wish-string-second" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10Q600 125 1200 10" fill="none" stroke="#8C303C" stroke-width="1.5"/></svg>
 <?php
-$wishes = $seasonal ? ['Самостоятельно выбрать новогодний подарок.', 'Выучить и рассказать новогоднее стихотворение.', 'Поздравить друга с Новым годом.', 'Сказать близким: «Я вас люблю».'] : ['Самостоятельно выбрать подарок.', 'Выучить и рассказать стихотворение.', 'Поздравить друга.', 'Сказать близким: «Я вас люблю».'];
+$wishes = ['Самостоятельно выбрать подарок', $seasonal ? 'Выучить и рассказать новогоднее стихотворение' : 'Выучить и рассказать стихотворение', 'Поздравить друга', 'Сказать близким: «Я вас люблю»'];
 $wish_icons = ['gift', 'wish-heart', 'tree', 'wish-heart'];
 foreach ($wishes as $index => $wish) : ?>
 <div class="wish-note"><svg class="bow note-bow" aria-hidden="true"><use href="#bow"/></svg><p><?php echo esc_html($wish); ?></p><svg class="wish-icon" aria-hidden="true"><use href="<?php echo esc_attr('#' . $wish_icons[$index]); ?>"/></svg></div>
 <?php endforeach; ?>
 </div>
-<div class="centered-copy"><p>То, что для одних является привычной частью жизни, для других может быть заветной мечтой.</p><p class="serif-lead">Благодаря Линке эти мечты могут стать реальностью.</p></div>
+<div class="centered-copy"><p>То, что для одних является привычной частью жизни, для других может быть заветной мечтой.</p><p class="serif-lead">Благодаря нашей работе эти мечты могут стать реальностью.</p></div>
 </section>
 <section class="technology section" id="technology">
 <div class="wrap technology-layout">
 <div class="technology-photos">
-<figure><img src="<?php echo esc_url($people); ?>" alt="Девочка со взрослыми выполняет задание на ноутбуке" loading="lazy" width="1100" height="825" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'people')); ?>"></figure>
-<figure><img src="<?php echo esc_url($screen); ?>" alt="Дети смотрят на экран ноутбука с заданием в картинках" loading="lazy" width="1100" height="825" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'screen')); ?>"></figure>
+<figure><img data-photo="people" src="<?php echo esc_url($people); ?>" alt="Девочка со взрослыми выполняет задание на ноутбуке" loading="lazy" width="1100" height="825" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'people')); ?>"></figure>
+<figure><img data-photo="screen" src="<?php echo esc_url($screen); ?>" alt="Дети смотрят на экран ноутбука с заданием в картинках" loading="lazy" width="1100" height="825" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'screen')); ?>"></figure>
 </div>
 <div class="technology-content">
 <div class="section-intro"><h2>Технологии, которые <em>меняют жизнь</em></h2><p>Когда привычные способы общения недоступны, на помощь приходят технологии.</p><p>Мы разрабатываем программы, которые учитывают индивидуальные возможности человека и помогают ему взаимодействовать с окружающим миром.</p></div>
@@ -121,7 +123,7 @@ foreach ($wishes as $index => $wish) : ?>
 <section class="results section" id="results">
 <div class="wrap results-strip">
 <h2>За каждой цифрой — <br><em>история человека</em></h2>
-<div class="results-numbers"><p class="results-intro">Нашими программами уже пользуются тысячи людей.</p>
+<div class="results-numbers"><p class="results-intro">Программами «Линка» уже пользуются тысячи людей.</p>
 <div class="statistics"><div><strong>2 405</strong><span>активных пользователей<br>«Напиши»</span><p class="statistic-description">Набор текста с озвучиванием.</p></div><div><strong>1 498</strong><span>активных пользователей<br>«Покажи»</span><p class="statistic-description">Общение с помощью картинок и карточек.</p></div></div>
 <p class="caption">Количество активных пользователей программ за 2025 год.</p>
 </div>
@@ -145,7 +147,7 @@ foreach ($wishes as $index => $wish) : ?>
 </div>
 </section>
 <section class="donate section" id="donate">
-<h2>Станьте частью <em>нашей истории</em></h2>
+<h2>Станьте частью <em>истории Линки</em></h2>
 <p class="donate-intro">Каждое пожертвование, независимо от суммы, помогает нам продолжать своё дело.</p>
 <?php if ($seasonal && !empty($settings['progress'])) : $progress = $settings['progress']; ?>
 <div class="donation-progress">
@@ -156,7 +158,7 @@ foreach ($wishes as $index => $wish) : ?>
 <?php elseif (isset($settings['total']) && $settings['total'] !== '') : ?>
 <p class="donation-total"><?php echo $seasonal ? 'Собрано через новогоднюю кампанию на ' : 'Новогодняя кампания: поступило на '; ?><?php echo esc_html($settings['total_date'] ?? ''); ?> <strong><?php echo esc_html($settings['total']); ?> ₽</strong><span>После комиссии, за вычетом подтверждённых возвратов.</span></p>
 <?php endif; ?>
-<div class="form-paper"><iframe id="donation-form" src="<?php echo esc_url($form_url); ?>" title="Форма пожертвования" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+<div class="form-paper"><?php if ($preview) : ?><div class="photo-preview-placeholder" role="note">Форма пожертвования в предпросмотре отключена.</div><?php else : ?><iframe id="donation-form" src="<?php echo esc_url($form_url); ?>" title="Форма пожертвования" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><?php endif; ?></div>
 <div class="donation-thanks">
 <p class="serif-lead">Спасибо, что верите в нас!<br><em>Вместе мы можем больше!</em></p>
 </div>
@@ -181,7 +183,7 @@ foreach ($wishes as $index => $wish) : ?>
 </main>
 <footer class="site-footer">
 <div class="wrap footer-grid">
-<div><a class="wordmark" href="https://nkolinka.ru/">Линка<small>технологии общения</small></a><p class="legal-name">Автономная некоммерческая организация в сфере развития доступной среды и повышения коммуникативных навыков людей с ОВЗ «Линка»</p><a href="mailto:feedback@linka.su">feedback@linka.su</a><p class="cancellation-info">Отключить ежемесячные пожертвования можно самостоятельно по защищённой ссылке в письме на вашу электронную почту.</p></div>
+<div><a class="wordmark" href="https://nkolinka.ru/">Линка<small>технологии общения</small></a><p class="legal-name">Автономная некоммерческая организация в сфере развития доступной среды и повышения коммуникативных навыков людей с ОВЗ «Линка»</p><a href="mailto:nb@nkolinka.ru">nb@nkolinka.ru</a><p class="cancellation-info">Отключить ежемесячные пожертвования можно самостоятельно по защищённой ссылке в письме на вашу электронную почту.</p></div>
 <div class="footer-links"><a href="https://nkolinka.ru/">Основной сайт «Линки»</a><a href="https://nkolinka.ru/donation-offer/">Оферта о добровольном пожертвовании</a><a href="https://nkolinka.ru/donation-consent/">Согласие на обработку персональных данных</a><a href="https://nkolinka.ru/privacy-policy/">Политика обработки персональных данных</a><a href="https://nkolinka.ru/requisites/">Реквизиты</a><a href="https://nkolinka.ru/reports/">Отчёты</a></div>
 <!-- Keep text-edit paths stable when removing the unconfirmed community link. -->
 <div class="footer-registration"><p>ОГРН 1267800046975<br>ИНН 7840128432 · КПП 784001001<br><span>© Линка, 2026</span></p><p hidden></p><p>Обезличенные счётчики помогают понять, откуда узнают о кампании. Данные жертвователей в них не передаются.</p></div>
