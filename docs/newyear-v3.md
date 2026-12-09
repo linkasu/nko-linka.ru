@@ -57,3 +57,29 @@
 «до» не попадает в захват этого браузера; это не подтверждает её поломку.
 Физические телефоны, реальные списания, возвраты, письма и обновление
 кеша предпросмотра в мессенджерах не проверялись.
+
+## Выпуск и публичная проверка
+
+- Опубликован newyear overlay `67624cfcff712249d9d78468cec3afbef19ade33`.
+  [Container CI](https://github.com/linkasu/nko-linka.ru/actions/runs/48268389384)
+  — success, включая новые database integration assertions.
+- GHCR: `sha256:40d021a8a6e57d1b7bbb4bcb3c93b8ee0098c0c8fb7ebb8b8c87afce5f0b7ca8`.
+  Все 24 файла сопоставлены с checkout; перед apply выполнен dry-run.
+- Проверенный дамп БД:
+  `/home/aacidov/nko-linka-db/backups/nko-linka-wordpress-20261209T091312Z.sql.gz`,
+  SHA-256 `f7510219a82902f33256ba6dd9dbbfb2b1ff5070febfeb540c54f73330be006e`.
+- Критичные файлы, конфигурации и инвентарь uploads:
+  `/srv/linka/backups/newyear-v3-20261209-fLnYtE/`.
+- Публичный DOM подтвердил обе прямые текстовые правки, кириллицу,
+  зелёный итог, мягкую сноску, отсутствие неверной VK-ссылки и процент 21%.
+- Публичная форма раскрывает второй шаг; оба согласия обязательны и
+  не отмечены, возврат сохраняет выбор. UTM присутствуют. Action указывает
+  на существующий `https://nkolinka.ru/wp-admin/admin-post.php`,
+  обработчик `linka_nko_create_donation`. Submit перехвачен до отправки:
+  это проверка ссылки и интерфейса, не реального списания через ЮKassa.
+- Форма, документы, реквизиты, отчёты и новый OG — HTTP 200;
+  неправильный ключ страницы результата — 404; readiness — ready.
+- Публичный Lighthouse: Accessibility / Best Practices / SEO — 100,
+  failures отсутствуют. PHP Fatal/Warning/Parse errors — 0.
+- Хеш runtime-настроек до/после совпал. Контейнер, ядро WordPress 7.2,
+  платёжный overlay, реквизиты и production-секреты не заменялись.
