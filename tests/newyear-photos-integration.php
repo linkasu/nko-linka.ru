@@ -24,6 +24,30 @@ $settings = linka_newyear_settings();
 photo_check(count(get_posts(['post_type' => 'attachment', 'post_status' => 'inherit', 'posts_per_page' => -1,
     'fields' => 'ids', 'meta_key' => '_linka_newyear_original_sha256'])) === 3, 'Importing the approved originals twice must not create duplicates.');
 $original = $settings['hero_original_id'];
+$partner_input = [
+    8 => ['name' => 'Партнёр Б', 'url' => '', 'logo_id' => $original, 'alt' => 'Логотип Б', 'visible' => '1'],
+    3 => ['name' => 'Партнёр А', 'url' => 'https://example.test/partner', 'visible' => '1'],
+    9 => ['name' => 'Черновик', 'visible' => '0'],
+];
+$partners = linka_newyear_links_input($partner_input, 'partners');
+photo_check($partners !== null && array_column($partners, 'name') === ['Партнёр Б', 'Партнёр А', 'Черновик'], 'Record order or hidden drafts were lost.');
+photo_check(linka_newyear_links_input([['visible' => '0']], 'socials') === [], 'Empty hidden drafts must not publish placeholders.');
+foreach ([
+    [['name' => ['bad']]], [['name' => 'Без ссылки', 'visible' => '1']],
+    [['name' => 'X', 'url' => 'javascript:alert(1)']], [['name' => 'X', 'url' => 'https://u:password@example.test']],
+    [['name' => 'X', 'icon' => 'unsupported']], [['name' => 'X', 'visible' => 'maybe']],
+    array_fill(0, 21, ['name' => 'X']),
+] as $bad) {
+    photo_check(linka_newyear_links_input($bad, 'socials') === null, 'Invalid social record accepted.');
+}
+photo_check(linka_newyear_links_input([['name' => 'X', 'logo_id' => '999999']], 'partners') === null, 'Missing logo accepted.');
+$text_attachment = wp_insert_attachment(['post_title' => 'CI non-image', 'post_mime_type' => 'text/plain', 'post_status' => 'inherit']);
+photo_check(linka_newyear_links_input([['name' => 'X', 'logo_id' => $text_attachment]], 'partners') === null, 'Non-image logo accepted.');
+$rendered = linka_newyear_links_html($partners, 'partners');
+photo_check(str_contains($rendered, 'alt="Логотип Б"') && str_contains($rendered, 'rel="noopener noreferrer"') && !str_contains($rendered, 'Черновик'), 'Logo alt, safe links or visibility regressed.');
+wp_set_current_user(0);
+photo_check(linka_newyear_links_input([['name' => 'X', 'logo_id' => $original]], 'partners') === null, 'Anonymous logo selection must fail.');
+wp_set_current_user($admin->ID);
 $original_file = get_attached_file($original);
 $hash = hash_file('sha256', $original_file);
 $metadata = wp_get_attachment_metadata($original);
@@ -47,6 +71,8 @@ photo_check(hash_file('sha256', $original_file) === $hash && wp_get_attachment_m
 
 $with_supporters = get_option('linka_newyear_settings');
 $with_supporters['supporters'] = '<p>CI: supporters survive photo-only saving</p>';
+$with_supporters['partners'] = $partners;
+$with_supporters['socials'] = [['name' => 'CI social', 'url' => 'https://example.test/social', 'visible' => true, 'icon' => 'telegram']];
 update_option('linka_newyear_settings', $with_supporters, false);
 $before = get_option('linka_newyear_settings');
 $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -92,7 +118,9 @@ wp_set_current_user(0);
 $assert_denied();
 wp_set_current_user($admin->ID);
 $clean = get_option('linka_newyear_settings');
-$clean['supporters'] = '';
+$clean['supporters'] = '<p>CI legacy partner</p>';
+$clean['partners'] = [];
+$clean['socials'] = [];
 update_option('linka_newyear_settings', $clean, false);
 $preview = linka_newyear_html(true);
 photo_check(!str_contains($preview, '<script') && !str_contains($preview, '<iframe') && str_contains($preview, 'photo-preview-placeholder'), 'Preview must not load payment frames or analytics scripts.');

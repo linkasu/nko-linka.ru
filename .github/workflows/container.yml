@@ -150,6 +150,7 @@ jobs:
           node --check wp-content/mu-plugins/linka-newyear/form.js
           node --check tests/newyear-form.browser.js
           node --check wp-content/mu-plugins/linka-newyear/editor.js
+          node --check wp-content/mu-plugins/linka-newyear/links.js
           node --check tests/newyear-editor.cjs
           node --test tests/campaign-public.test.mjs
           docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint sh "$LOCAL_IMAGE" -ec '

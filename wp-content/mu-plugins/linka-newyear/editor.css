@@ -6,6 +6,42 @@
     overflow-x: auto;
 }
 
+#ny-links-editor .ny-link-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
+    max-width: 1000px;
+}
+
+#ny-links-editor .ny-link-row {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #8c8f94;
+    background: #fff;
+}
+
+#ny-links-editor input:not([type="checkbox"]):not([type="hidden"]) {
+    display: block;
+    width: 100%;
+}
+
+#ny-links-editor .ny-link-logo {
+    display: block;
+    max-width: 160px;
+    max-height: 80px;
+    width: auto;
+    height: auto;
+}
+
+#ny-links-editor .ny-link-logo[hidden] {
+    display: none;
+}
+
+#ny-links-editor button {
+    min-height: 44px;
+    margin-block: 3px;
+}
+
 #ny-photo-editor .ny-editor-layout {
     display: grid;
     grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);

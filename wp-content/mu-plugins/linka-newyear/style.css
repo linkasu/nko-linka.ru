@@ -18,6 +18,12 @@ button:focus-visible,a:focus-visible,iframe:focus-visible{outline:3px solid var(
 .supporters-content{display:flex;flex-wrap:wrap;align-items:center;gap:20px;overflow-wrap:anywhere}
 .supporters-content>*{max-width:100%;margin:0}
 .supporters-content img{display:inline-block;width:auto;height:auto;max-width:min(180px,100%);max-height:80px;object-fit:contain;vertical-align:middle}
+.supporters h2,.socials h2{font-size:clamp(26px,3vw,32px)}
+.partner-link{display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-height:44px;text-align:center}
+.socials{margin-block:16px;text-align:center}
+.socials-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:12px}
+.social-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:8px;overflow-wrap:anywhere}
+.social-link svg{width:24px;height:24px;flex-shrink:0}
 .svg-library{position:absolute;width:0;height:0;overflow:hidden}
 .skip-link{position:fixed;top:8px;left:8px;z-index:20;background:var(--milk);padding:12px 20px;transform:translateY(-150%)}
 .skip-link:focus{transform:translateY(0)}

@@ -127,6 +127,22 @@ ny_check($sx->query('//aside[@id="supporters"]')->length === 1
     && $sx->query('//*[@id="supporters"]//img[@alt="Логотип"]')->length === 1, 'Supporters must render approved names and logos.');
 ny_check($sx->query('//*[@id="supporters"]//script | //*[@id="supporters"]//*[@onerror]')->length === 0, 'Supporter HTML must remove scripts and event handlers.');
 ny_check($sx->evaluate('normalize-space(//*[@id="copy-link"])') === 'Тестовая ссылка', 'Supporters must not change existing copy node paths.');
+update_option('linka_newyear_settings', ['seasonal' => true,
+    'partners' => [['name' => 'CI партнёр', 'url' => '', 'visible' => true, 'logo_id' => 0, 'alt' => '']],
+    'socials' => [['name' => 'CI канал', 'url' => 'https://example.test/social', 'visible' => true, 'icon' => 'telegram']],
+    'copy' => [$share_key => 'Тестовая ссылка'],
+], false);
+$linked = new DOMDocument();
+@$linked->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
+$lx = new DOMXPath($linked);
+ny_check($lx->query('//*[@id="results"]/following-sibling::*[1][@id="supporters"]/following-sibling::*[1][@class="support-layout wrap"]')->length === 1, 'Partners must appear after results and before the letter.');
+ny_check($lx->query('//main/*[last()][@id="socials"]/preceding-sibling::*[1][contains(@class,"farewell")]')->length === 1, 'Social links must appear after the greeting before the legal footer.');
+ny_check($lx->evaluate('normalize-space(//*[@id="socials"]/h2)') === 'Будем на связи!'
+    && $lx->evaluate('normalize-space(//*[@id="socials"]/p)') === 'Следите за нашими новостями.', 'Social copy must match the final archive.');
+ny_check($lx->query('//*[@id="socials"]//a[@rel="noopener noreferrer"]')->length === 1
+    && $lx->evaluate('normalize-space(//*[@id="copy-link"])') === 'Тестовая ссылка', 'New sections must preserve link safety and existing copy paths.');
+update_option('linka_newyear_settings', ['partners' => [['name' => 'Draft', 'visible' => false]], 'socials' => [['name' => 'Draft', 'visible' => false]]], false);
+ny_check(!str_contains(linka_newyear_html(), 'id="supporters"') && !str_contains(linka_newyear_html(), 'id="socials"'), 'All hidden records must hide both complete sections.');
 update_option('linka_newyear_settings', ['seasonal' => true, 'total' => '0', 'goal' => '1500000', 'total_date' => '2026-12-09'], false);
 ny_check(str_contains(linka_newyear_html(), 'aria-valuenow="0"') && str_contains(linka_newyear_html(), '<strong>0 ₽</strong>'), 'A zero manual total must display as zero, not disappear.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);

@@ -35,7 +35,7 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <meta name="twitter:title" content="Каждому есть что сказать">
 <meta name="twitter:description" content="<?php echo esc_attr($description); ?>">
 <meta name="twitter:image" content="<?php echo esc_url($og_image); ?>">
-<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261209-supporters'); ?>">
+<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261210-final'); ?>">
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/site.js?v=20261209-v3'); ?>"></script><?php endif; ?>
 </head>
 <body data-seasonal="<?php echo $seasonal ? 'true' : 'false'; ?>" data-canonical="<?php echo esc_url($base_url . '/'); ?>">
@@ -131,7 +131,12 @@ foreach ($wishes as $index => $wish) : ?>
 </div>
 <p class="results-closing wrap"><?php echo $seasonal ? 'В новом году мы хотим, чтобы таких историй стало ещё больше.' : 'Мы хотим, чтобы таких историй стало ещё больше.'; ?></p>
 </section>
-<?php $supporters = linka_newyear_supporters_html($settings['supporters'] ?? ''); ?>
+<?php
+$supporters = linka_newyear_links_html($settings['partners'] ?? [], 'partners');
+if (empty($settings['partners'])) {
+    $supporters = linka_newyear_supporters_html($settings['supporters'] ?? '');
+}
+?>
 <?php if ($supporters !== '') : ?>
 <aside class="supporters section wrap" id="supporters" aria-labelledby="supporters-title">
 <h2 id="supporters-title">Нас поддерживают</h2>
@@ -187,6 +192,14 @@ foreach ($wishes as $index => $wish) : ?>
 <p class="signature">Ваша команда «Линки» <?php echo $heart; ?></p>
 </div>
 </section>
+<?php $socials = linka_newyear_links_html($settings['socials'] ?? [], 'socials'); ?>
+<?php if ($socials !== '') : ?>
+<aside class="socials section wrap" id="socials" aria-labelledby="socials-title">
+<h2 id="socials-title">Будем на связи!</h2>
+<p>Следите за нашими новостями.</p>
+<nav class="socials-links" aria-label="Социальные сети Линки"><?php echo $socials; ?></nav>
+</aside>
+<?php endif; ?>
 </main>
 <footer class="site-footer">
 <div class="wrap footer-grid">

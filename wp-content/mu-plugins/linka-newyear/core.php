@@ -9,7 +9,7 @@ function linka_newyear_settings(): array
         'seasonal' => true, 'total' => '', 'total_date' => '', 'goal' => '',
         'hero' => '', 'people' => '', 'screen' => '',
         'hero_scale' => 1, 'hero_x' => 50, 'hero_y' => 0,
-        'copy' => [], 'supporters' => '', 'amounts' => [500, 1000, 2000, 3000, 5000],
+        'copy' => [], 'supporters' => '', 'partners' => [], 'socials' => [], 'amounts' => [500, 1000, 2000, 3000, 5000],
     ], (array) get_option('linka_newyear_settings', []));
 }
 
@@ -66,6 +66,94 @@ function linka_newyear_photo_style(array $settings, string $photo): string
     $y = max(0, min(100, (int) ($settings[$photo . '_y'] ?? 50)));
     $scale = max(1, min(2, (float) ($settings[$photo . '_scale'] ?? 1)));
     return "object-position:{$x}% {$y}%;transform:scale({$scale});transform-origin:{$x}% {$y}%";
+}
+
+function linka_newyear_links_input($input, string $kind): ?array
+{
+    if (!is_array($input) || count($input) > 20) {
+        return null;
+    }
+    $result = [];
+    foreach ($input as $row) {
+        if (!is_array($row)) {
+            return null;
+        }
+        foreach (['name' => 160, 'url' => 2048, 'alt' => 200] as $key => $limit) {
+            if (!is_string($row[$key] ?? '') || mb_strlen($row[$key] ?? '') > $limit) {
+                return null;
+            }
+        }
+        $name = sanitize_text_field($row['name'] ?? '');
+        $url = trim($row['url'] ?? '');
+        $visible = $row['visible'] ?? '0';
+        if (!in_array($visible, ['0', '1', 0, 1, false, true], true)) {
+            return null;
+        }
+        if ($url !== '') {
+            $parts = wp_parse_url($url);
+            if (!$parts || !in_array($parts['scheme'] ?? '', ['http', 'https'], true)
+                || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])
+                || preg_match('/[\x00-\x20\x7f]/', $url) || esc_url_raw($url) !== $url) {
+                return null;
+            }
+        }
+        $item = ['name' => $name, 'url' => $url, 'visible' => (bool) $visible];
+        if ($kind === 'partners') {
+            $id = filter_var($row['logo_id'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            if ($id === false || ($id && (get_post_type($id) !== 'attachment' || !current_user_can('edit_post', $id)
+                || !in_array(get_post_mime_type($id), ['image/jpeg', 'image/png', 'image/webp'], true)))) {
+                return null;
+            }
+            $item['logo_id'] = $id;
+            $item['alt'] = sanitize_text_field($row['alt'] ?? '');
+        } else {
+            $icon = $row['icon'] ?? 'link';
+            if (!in_array($icon, ['telegram', 'vk', 'link'], true)) {
+                return null;
+            }
+            $item['icon'] = $icon;
+        }
+        if ($item['visible'] && ($name === '' || ($kind === 'socials' && $url === ''))) {
+            return null;
+        }
+        if ($name !== '' || $url !== '' || !empty($item['logo_id']) || !empty($item['alt'])) {
+            $result[] = $item;
+        }
+    }
+    return $result;
+}
+
+function linka_newyear_social_icon(string $icon): string
+{
+    $shapes = [
+        'telegram' => '<path d="m3 11 18-8-5 18-5-7-8-3Zm8 3 10-11M11 14v6l3-3"/>',
+        'vk' => '<path d="M3 6c1 8 5 12 10 12v-5c3 0 5 2 6 5h3c-1-3-3-5-5-6 2-1 4-4 5-6h-4c-1 3-3 5-5 5V6h-3v9C7 14 6 10 6 6Z"/>',
+        'link' => '<path d="m9 15 6-6m-7 3-2 2a4 4 0 0 0 6 6l3-3m1-5 2-2a4 4 0 0 0-6-6L9 7"/>',
+    ];
+    $icon = isset($shapes[$icon]) ? $icon : 'link';
+    return '<svg data-social-icon="' . $icon . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">' . $shapes[$icon] . '</svg>';
+}
+
+function linka_newyear_links_html(array $rows, string $kind): string
+{
+    $html = '';
+    foreach ($rows as $item) {
+        if (empty($item['visible']) || empty($item['name'])) {
+            continue;
+        }
+        $name = esc_html($item['name']);
+        if ($kind === 'partners') {
+            $logo = !empty($item['logo_id']) ? wp_get_attachment_url($item['logo_id']) : false;
+            $content = $logo ? '<img src="' . esc_url($logo) . '" alt="' . esc_attr($item['alt'] ?: $item['name']) . '" loading="lazy">' : $name;
+        } else {
+            $content = linka_newyear_social_icon($item['icon']) . '<span>' . $name . '</span>';
+        }
+        $class = $kind === 'partners' ? 'partner-link' : 'social-link';
+        $html .= !empty($item['url'])
+            ? '<a class="' . $class . '" href="' . esc_url($item['url']) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr($item['name']) . '">' . $content . '</a>'
+            : '<span class="' . $class . '">' . $content . '</span>';
+    }
+    return $html;
 }
 
 function linka_newyear_photo_url(array $settings, string $photo, string $asset_url = ''): string
@@ -253,7 +341,7 @@ function linka_newyear_html(bool $preview = false): string
         $document = new DOMDocument();
         $previous = libxml_use_internal_errors(true);
         $document->loadHTML('<?xml encoding="UTF-8">' . $html);
-        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters"])]') as $node) {
+        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials"])]') as $node) {
             $key = linka_newyear_copy_key($node);
             $value = $settings['copy'][$key] ?? $settings['copy'][hash('sha256', trim($node->nodeValue))] ?? '';
             if ($value !== '') {

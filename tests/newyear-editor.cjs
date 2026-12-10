@@ -113,29 +113,68 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
                 width: el.getBoundingClientRect().width, text: el.textContent.trim().slice(0, 80) }))
         }));
         assert.ok(overflow.width <= overflow.viewport, JSON.stringify(overflow));
-        await page.locator('#ny_supporters-html').click();
-        await page.locator('#ny_supporters').fill('<p>Компания для CI</p>');
+        const partnerGroup = page.locator('.ny-link-group[data-kind="partners"]');
+        const socialGroup = page.locator('.ny-link-group[data-kind="socials"]');
+        assert.ok((await preview.locator('#supporters').textContent()).includes('CI legacy partner'));
+        await partnerGroup.locator('[data-link-action="add"]').click();
+        let partnerRows = partnerGroup.locator('.ny-link-rows .ny-link-row');
+        await partnerRows.nth(0).locator('[data-field="name"]').fill('CI Б');
+        await partnerRows.nth(0).locator('[data-field="visible"]').check();
+        await partnerRows.nth(0).locator('[data-link-action="logo"]').click();
+        await page.locator('.media-modal:visible .media-router .media-menu-item').filter({ hasText: /Media Library|Библиотека файлов/ }).click();
+        await page.locator('.media-modal:visible .attachment[data-id="' + source + '"]').click();
+        await page.locator('.media-modal:visible .media-button-select').click();
+        assert.equal(await partnerRows.nth(0).locator('[data-field="logo_id"]').inputValue(), source);
+        await partnerGroup.locator('[data-link-action="add"]').click();
+        await partnerRows.nth(1).locator('[data-field="name"]').fill('CI А');
+        await partnerRows.nth(1).locator('[data-field="url"]').fill('http://127.0.0.1:8080/company');
+        await partnerRows.nth(1).locator('[data-field="visible"]').check();
+        await partnerRows.nth(1).locator('[data-link-action="up"]').click();
+        assert.equal(await partnerRows.nth(0).locator('[data-field="name"]').inputValue(), 'CI А');
+        await socialGroup.locator('[data-link-action="add"]').click();
+        const socialRow = socialGroup.locator('.ny-link-row');
+        await socialRow.locator('[data-field="name"]').fill('CI новости');
+        await socialRow.locator('[data-field="url"]').fill('http://127.0.0.1:8080/social');
+        await socialRow.locator('[data-field="icon"]').selectOption('telegram');
+        await socialRow.locator('[data-field="visible"]').check();
+        assert.equal(await preview.locator('#supporters .partner-link').count(), 2);
+        assert.equal(await preview.locator('#socials .social-link').count(), 1);
+        await socialGroup.locator('[data-link-action="preview"]').click();
+        await preview.locator('#socials a').click();
+        await preview.locator('#socials').waitFor();
         await page.locator('[name="total"]').fill('0');
         await page.locator('[name="goal"]').fill('1500000');
         await page.locator('[name="total_date"]').fill('2026-12-09');
         await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
         let publicHtml = await (await page.request.get('http://127.0.0.1:8080/newyear/')).text();
-        const supportersText = await page.evaluate(html => new DOMParser().parseFromString(html, 'text/html')
-            .getElementById('supporters')?.textContent, publicHtml);
-        assert.ok(supportersText?.includes('Компания для CI'), JSON.stringify({
-            supportersText, notices: await page.locator('.notice').allTextContents(),
-            saved: await page.locator('#ny_supporters').inputValue()
-        }));
+        const published = await page.evaluate(html => {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            return { names: [...doc.querySelectorAll('#supporters .partner-link')].map(e => e.getAttribute('aria-label') || e.textContent.trim()),
+                social: doc.querySelector('#socials .social-link')?.textContent.trim() };
+        }, publicHtml);
+        assert.deepEqual(published, { names: ['CI А', 'CI Б'], social: 'CI новости' });
         assert.ok(publicHtml.includes('aria-valuenow="0"'));
-        await page.locator('#ny_supporters-html').click();
-        await page.locator('#ny_supporters').fill('<p>&nbsp;</p>');
+        assert.equal(await partnerRows.nth(0).locator('[data-field="name"]').inputValue(), 'CI А');
+        for (const checkbox of await page.locator('#ny-links-editor [data-field="visible"]').all()) await checkbox.uncheck();
+        assert.equal(await preview.locator('#supporters, #socials').count(), 0);
         await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
         publicHtml = await (await page.request.get('http://127.0.0.1:8080/newyear/')).text();
-        assert.ok(!publicHtml.includes('id="supporters"'));
+        assert.ok(!publicHtml.includes('id="supporters"') && !publicHtml.includes('id="socials"'));
+        assert.equal(await partnerRows.count(), 2);
+        const deleteButtons = page.locator('#ny-links-editor .ny-link-rows [data-link-action="delete"]');
+        while (await deleteButtons.count()) await deleteButtons.first().click();
+        assert.ok((await preview.locator('#supporters').textContent()).includes('CI legacy partner'));
+        await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
+        assert.equal(await page.locator('#ny-links-editor .ny-link-row').count(), 0);
+        assert.ok((await preview.locator('#supporters').textContent()).includes('CI legacy partner'));
+        await page.locator('#ny_supporters-html').click();
+        await page.locator('#ny_supporters').fill('');
+        await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
+        assert.equal(await preview.locator('#supporters, #socials').count(), 0);
         assert.deepEqual(errors, []);
         assert.deepEqual(actions, []);
         assert.deepEqual(external, []);
-        console.log('Photo editor browser checks passed: native crop, original restore, both viewports, safe save, supporters save/clear, zero total, no external/payment actions');
+        console.log('Photo editor browser checks passed: native crop, restore, both viewports, photo-only save, partner logo/order, social icon, live preview, hide/delete/save/reload, zero total, no payment actions');
     } finally {
         await browser.close();
     }

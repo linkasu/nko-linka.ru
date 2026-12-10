@@ -19,6 +19,11 @@ function linka_newyear_admin(): void
         $input = wp_unslash($_POST);
         $photos = linka_newyear_photo_input($input, $settings);
         $supporters = $input['supporters'] ?? $settings['supporters'];
+        $links = [];
+        foreach (['partners', 'socials'] as $kind) {
+            $links[$kind] = isset($input[$kind . '_present'])
+                ? linka_newyear_links_input($input[$kind] ?? [], $kind) : $settings[$kind];
+        }
         $total = is_string($input['total'] ?? null) ? trim($input['total']) : '';
         $date = is_string($input['total_date'] ?? null) ? $input['total_date'] : '';
         $goal = is_string($input['goal'] ?? null) ? trim($input['goal']) : '';
@@ -30,6 +35,8 @@ function linka_newyear_admin(): void
             $settings = array_replace($settings, $photos);
             update_option('linka_newyear_settings', array_replace((array) get_option('linka_newyear_settings', []), $photos), false);
             echo '<div class="notice notice-success"><p>Фотографии сохранены. Остальные настройки страницы не изменены.</p></div>';
+        } elseif (in_array(null, $links, true)) {
+            echo '<div class="notice notice-error"><p>Проверьте партнёров и соцсети: не более 20 записей каждого типа, корректные http(s)-ссылки и изображения. Видимой записи нужно название, соцсети — также ссылка. Изменения не сохранены.</p></div>';
         } elseif (!is_string($supporters) || strlen($supporters) > 20000) {
             echo '<div class="notice notice-error"><p>Содержимое блока партнёров должно быть текстом не длиннее 20 КБ. Изменения не сохранены.</p></div>';
         } elseif ($amounts === null) {
@@ -46,6 +53,7 @@ function linka_newyear_admin(): void
             $settings['goal'] = $goal;
             $settings['amounts'] = $amounts;
             $settings['supporters'] = linka_newyear_supporters_html($supporters);
+            $settings = array_replace($settings, $links);
             $settings = array_replace($settings, $photos);
             foreach ((array) ($input['copy'] ?? []) as $key => $value) {
                 if (preg_match('/^[a-f0-9]{64}$/D', $key) && is_string($value) && strlen($value) <= 12000) {
@@ -67,8 +75,11 @@ function linka_newyear_admin(): void
     echo '<p>Оставьте сумму пустой, чтобы её не показывать. Включайте только поступившие после комиссии средства, вычитая подтверждённые возвраты. Переводы по реквизитам — только по выписке с подтверждённой принадлежностью кампании. Сумма не обновляется автоматически.</p>';
     echo '<p><label>Цель для шкалы, ₽ <input name="goal" type="number" min="1" max="999999999" step="1" value="' . esc_attr($settings['goal']) . '"></label> Оставьте пустой, чтобы убрать шкалу и цель.</p>';
     echo '<p><label>Предложенные суммы через запятую <input class="large-text" style="max-width:600px" name="amounts" value="' . esc_attr(implode(', ', $settings['amounts'])) . '"></label></p>';
-    echo '<h2><label for="ny_supporters">Нас поддерживают</label></h2><p>Добавьте только подтверждённые названия, ссылки и логотипы через «Добавить медиафайл». Пока поле пустое, блока на сайте нет. Для публикации используйте «Сохранить страницу».</p>';
-    wp_editor($settings['supporters'], 'ny_supporters', ['textarea_name' => 'supporters', 'textarea_rows' => 5, 'teeny' => true]);
+    linka_newyear_links_editor($settings);
+    if (linka_newyear_supporters_html($settings['supporters']) !== '') {
+        echo '<h3>Прежний текст партнёров</h3><p>Сохранён без потери данных. Используется, пока новый список пуст. После переноса в записи очистите это поле.</p>';
+        wp_editor($settings['supporters'], 'ny_supporters', ['textarea_name' => 'supporters', 'textarea_rows' => 5, 'teeny' => true]);
+    }
     echo '<h2>Тексты страницы</h2><p>Изменения не затрагивают рамки, фотографии и форму. Юридические согласия и ограничения платежей редактируются отдельно.</p>';
     $document = new DOMDocument();
     $previous = libxml_use_internal_errors(true);
@@ -83,7 +94,7 @@ function linka_newyear_admin(): void
     require __DIR__ . '/landing.php';
     $document->loadHTML('<?xml encoding="UTF-8">' . ob_get_clean());
     $seen = [];
-    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters"])]') as $node) {
+    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials"])]') as $node) {
         $text = trim($node->nodeValue);
         if (mb_strlen($text) < 2 || is_numeric(str_replace(' ', '', $text))) {
             continue;
@@ -101,6 +112,50 @@ function linka_newyear_admin(): void
     echo '</form>';
     linka_newyear_admin_report();
     echo '</div>';
+}
+
+function linka_newyear_link_row(string $kind, string $index, array $row): void
+{
+    $prefix = $kind . '[' . $index . ']';
+    echo '<fieldset class="ny-link-row" data-index="' . esc_attr($index) . '"><legend>' . ($kind === 'partners' ? 'Партнёр' : 'Соцсеть') . '</legend>';
+    foreach (['name' => 'Название', 'url' => $kind === 'partners' ? 'Ссылка (необязательно)' : 'Официальная ссылка'] as $key => $label) {
+        echo '<p><label>' . $label . '<input data-field="' . $key . '" name="' . esc_attr($prefix . '[' . $key . ']') . '" type="' . ($key === 'url' ? 'url' : 'text') . '" maxlength="' . ($key === 'url' ? 2048 : 160) . '" value="' . esc_attr($row[$key] ?? '') . '"></label></p>';
+    }
+    if ($kind === 'partners') {
+        $id = (int) ($row['logo_id'] ?? 0);
+        $url = $id ? wp_get_attachment_url($id) : false;
+        echo '<input data-field="logo_id" type="hidden" name="' . esc_attr($prefix . '[logo_id]') . '" value="' . $id . '">';
+        echo '<img class="ny-link-logo" alt="Предпросмотр логотипа" ' . ($url ? 'src="' . esc_url($url) . '"' : 'hidden') . '>';
+        echo '<p><button type="button" class="button" data-link-action="logo">Выбрать логотип</button> <button type="button" class="button" data-link-action="clear-logo">Без логотипа</button></p>';
+        echo '<p><label>Alt логотипа (по умолчанию название)<input data-field="alt" name="' . esc_attr($prefix . '[alt]') . '" maxlength="200" value="' . esc_attr($row['alt'] ?? '') . '"></label></p>';
+    } else {
+        echo '<p><label>Иконка <select data-field="icon" name="' . esc_attr($prefix . '[icon]') . '">';
+        foreach (['telegram' => 'Telegram', 'vk' => 'ВКонтакте', 'link' => 'Ссылка'] as $icon => $label) {
+            echo '<option value="' . $icon . '" ' . selected($row['icon'] ?? 'link', $icon, false) . '>' . $label . '</option>';
+        }
+        echo '</select></label></p>';
+    }
+    echo '<input type="hidden" name="' . esc_attr($prefix . '[visible]') . '" value="0"><p><label><input data-field="visible" type="checkbox" name="' . esc_attr($prefix . '[visible]') . '" value="1" ' . checked(!empty($row['visible']), true, false) . '> Показывать на сайте</label></p>';
+    echo '<p><button type="button" class="button" data-link-action="up" aria-label="Переместить запись выше">↑ Выше</button> <button type="button" class="button" data-link-action="down" aria-label="Переместить запись ниже">↓ Ниже</button> <button type="button" class="button" data-link-action="delete">Удалить запись</button></p></fieldset>';
+}
+
+function linka_newyear_links_editor(array $settings): void
+{
+    echo '<section id="ny-links-editor"><h2>Партнёры и социальные сети</h2><p>Только подтверждённые компании и официальные страницы. До 20 записей каждого типа. Новые записи скрыты: заполните поля и включите «Показывать на сайте». Скрытые записи сохраняются; пустые секции на сайте отсутствуют. Порядок задаётся кнопками ↑/↓. Публикация — «Сохранить страницу».</p>';
+    foreach (['partners' => 'Нас поддерживают', 'socials' => 'Будем на связи!'] as $kind => $title) {
+        echo '<div class="ny-link-group" data-kind="' . $kind . '" data-legacy="' . ($kind === 'partners' && linka_newyear_supporters_html($settings['supporters']) !== '' ? '1' : '0') . '"><h3>' . $title . '</h3><input type="hidden" name="' . $kind . '_present" value="1"><div class="ny-link-rows">';
+        foreach ($settings[$kind] as $index => $row) {
+            linka_newyear_link_row($kind, (string) $index, $row);
+        }
+        echo '</div><template>';
+        linka_newyear_link_row($kind, '__index__', []);
+        echo '</template><p><button type="button" class="button" data-link-action="add">Добавить запись</button> <button type="button" class="button" data-link-action="preview">Предпросмотр</button></p></div>';
+    }
+    echo '<template id="ny-legacy-supporters">' . linka_newyear_supporters_html($settings['supporters']) . '</template><template id="ny-social-icons">';
+    foreach (['telegram', 'vk', 'link'] as $icon) {
+        echo linka_newyear_social_icon($icon);
+    }
+    echo '</template><p id="ny-links-status" role="status" aria-live="polite">Предпросмотр использует те же размеры компьютера/телефона, что и редактор фото. Ссылки и платежи в нём отключены.</p></section>';
 }
 
 function linka_newyear_photo_editor(array $settings): void
