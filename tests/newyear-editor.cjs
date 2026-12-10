@@ -149,7 +149,7 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         let publicHtml = await (await page.request.get('http://127.0.0.1:8080/newyear/')).text();
         const published = await page.evaluate(html => {
             const doc = new DOMParser().parseFromString(html, 'text/html');
-            return { names: [...doc.querySelectorAll('#supporters .partner-link')].map(e => e.getAttribute('aria-label') || e.textContent.trim()),
+            return { names: [...doc.querySelectorAll('#supporters .partner-link')].map(e => e.getAttribute('aria-label') || e.querySelector('img')?.alt || e.textContent.trim()),
                 social: doc.querySelector('#socials .social-link')?.textContent.trim() };
         }, publicHtml);
         assert.deepEqual(published, { names: ['CI А', 'CI Б'], social: 'CI новости' });
