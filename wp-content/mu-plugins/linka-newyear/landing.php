@@ -35,7 +35,7 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <meta name="twitter:title" content="Каждому есть что сказать">
 <meta name="twitter:description" content="<?php echo esc_attr($description); ?>">
 <meta name="twitter:image" content="<?php echo esc_url($og_image); ?>">
-<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261210-founder'); ?>">
+<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261210-founder-footer'); ?>">
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/site.js?v=20261209-v3'); ?>"></script><?php endif; ?>
 </head>
 <body data-seasonal="<?php echo $seasonal ? 'true' : 'false'; ?>" data-canonical="<?php echo esc_url($base_url . '/'); ?>">
@@ -209,6 +209,8 @@ if (empty($settings['partners'])) {
 <!-- Keep text-edit paths stable when removing the unconfirmed community link. -->
 <div class="footer-registration"><p>ОГРН 1267800046975<br>ИНН 7840128432 · КПП 784001001<br><span>© Линка, 2026</span></p><p hidden></p><p>Обезличенные счётчики помогают понять, откуда узнают о кампании. Данные жертвователей в них не передаются.</p></div>
 </div>
+<?php $founder_credit = !empty($settings['founder_visible']) && linka_newyear_photo_url($settings, 'founder') !== '' ? linka_newyear_founder_credit($settings) : ''; ?>
+<aside id="founder-photo-credit" class="wrap founder-credit"<?php echo $founder_credit === '' ? ' hidden' : ''; ?>><?php echo $founder_credit; ?></aside>
 </footer>
 </body>
 </html>

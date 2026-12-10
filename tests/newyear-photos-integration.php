@@ -26,8 +26,36 @@ photo_check(count(get_posts(['post_type' => 'attachment', 'post_status' => 'inhe
 photo_check(count(get_posts(['post_type' => 'attachment', 'post_status' => 'inherit', 'posts_per_page' => -1,
     'fields' => 'ids', 'meta_key' => '_linka_newyear_founder_original_sha256'])) === 1, 'Founder installation must import exactly one original.');
 photo_check($settings['founder_visible'] && hash_file('sha256', get_attached_file($settings['founder_original_id'])) === '74eaad72461c4acd1189c75b65b70925ee20edb6abaaad1425f178a017b786f5', 'Approved founder original or visibility not initialized.');
-photo_check(str_contains(linka_newyear_founder_html($settings), 'CC BY-SA 4.0')
-    && str_contains(linka_newyear_founder_html($settings), 'Алексей Костромин'), 'Public portrait must credit its photographer and license.');
+$credit_doc = new DOMDocument();
+@$credit_doc->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
+$credit_x = new DOMXPath($credit_doc);
+photo_check($credit_x->query('//*[@id="founder-appeal"]//figcaption')->length === 0, 'The portrait must not have an under-photo credit.');
+$footer_credit = $credit_x->query('//footer/*[@id="founder-photo-credit" and @class="wrap founder-credit" and not(@hidden)]')->item(0);
+photo_check($footer_credit && str_contains($footer_credit->textContent, 'Алексей Костромин')
+    && str_contains($footer_credit->textContent, 'CC BY-SA 4.0')
+    && str_contains($footer_credit->textContent, 'кадрирование и масштабирование'), 'Visible footer credit must preserve the photographer, license and change indication.');
+photo_check($credit_x->query('//*[@id="founder-photo-credit"]//a[@href="https://commons.wikimedia.org/wiki/File:Ivan_Bakaidov.jpg"]')->length === 1
+    && $credit_x->query('//*[@id="founder-photo-credit"]//a[@href="https://creativecommons.org/licenses/by-sa/4.0/"]')->length === 1, 'Footer credit must preserve source and license links.');
+photo_check(linka_newyear_copy_key($credit_x->query('//footer//a[@class="wordmark"]/text()')->item(0))
+    === hash('sha256', '/html/body/footer/div/div[1]/a/text()|Линка'), 'Existing footer copy paths must not change.');
+$before_credit = get_option('linka_newyear_settings');
+$credit_copy = $before_credit;
+$credit_copy['copy'][linka_newyear_copy_key($credit_x->query('//*[@id="founder-photo-credit"]/a[1]/text()')->item(0))] = 'CI must not overwrite attribution';
+update_option('linka_newyear_settings', $credit_copy, false);
+photo_check(!str_contains(linka_newyear_html(), 'CI must not overwrite attribution'), 'Attribution must be excluded from page copy replacement.');
+foreach ([
+    ['founder_visible' => false],
+    ['founder' => ''],
+    ['founder_original_id' => 0, 'founder_id' => 0],
+] as $without_credit) {
+    update_option('linka_newyear_settings', array_replace($before_credit, $without_credit), false);
+    $hidden_credit_doc = new DOMDocument();
+    @$hidden_credit_doc->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
+    $hidden_credit_x = new DOMXPath($hidden_credit_doc);
+    photo_check($hidden_credit_x->query('//footer/*[@id="founder-photo-credit" and @hidden]')->length === 1
+        && $hidden_credit_x->evaluate('normalize-space(//*[@id="founder-photo-credit"])') === '', 'Hidden appeal, missing portrait or missing caption must clear and hide the footer credit.');
+}
+update_option('linka_newyear_settings', $before_credit, false);
 $original = $settings['hero_original_id'];
 $partner_input = [
     8 => ['name' => 'Партнёр Б', 'url' => '', 'logo_id' => $original, 'alt' => 'Логотип Б', 'visible' => '1'],

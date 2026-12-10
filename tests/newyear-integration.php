@@ -207,6 +207,8 @@ ny_check($fx->evaluate('normalize-space(//*[@class="founder-signature"]/strong)'
     && $fx->evaluate('normalize-space(//*[@class="founder-signature"]/span)') === 'Основатель АНО «Линка», программист с ДЦП', 'Founder signature must match approved copy.');
 ny_check($fx->query('//div[@class="letter-copy"]/p[@class="signature"]/following-sibling::*[1][@id="founder-appeal"]/following-sibling::*[1][contains(@class,"letter-action")]')->length === 1, 'Founder appeal must be inside the letter after its signature and before the existing CTA.');
 ny_check($fx->query('//*[@id="founder-appeal"]//figure | //*[@id="founder-appeal"]//h2 | //*[@id="founder-appeal"]//a')->length === 0, 'Without a portrait no placeholder, extra heading or CTA may appear.');
+ny_check($fx->query('//footer/*[@id="founder-photo-credit" and @hidden]')->length === 1
+    && $fx->evaluate('normalize-space(//*[@id="founder-photo-credit"])') === '', 'Text-only appeal must not show photo attribution.');
 ny_check(linka_newyear_copy_key($fx->query('//a[contains(@class,"letter-action")]/text()')->item(0)) === $cta_key, 'Founder addition must preserve the existing CTA copy key.');
 $appeal = $fx->query('//*[@id="founder-appeal"]')->item(0);
 $appeal->parentNode->removeChild($appeal);

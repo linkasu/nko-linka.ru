@@ -83,10 +83,6 @@ function linka_newyear_founder_html(array $settings): string
     $html = '<aside id="founder-appeal" class="founder-appeal' . ($photo ? ' has-photo' : '') . '" aria-label="Обращение основателя">';
     if ($photo) {
         $html .= '<figure><div class="founder-portrait"><img data-photo="founder" src="' . esc_url($photo) . '" alt="' . esc_attr($settings['founder_alt'] ?: $settings['founder_name']) . '" width="1000" height="1500" loading="lazy" style="' . esc_attr(linka_newyear_photo_style($settings, 'founder')) . '"></div>';
-        $credit = linka_newyear_founder_credit($settings);
-        if ($credit !== '') {
-            $html .= '<figcaption class="founder-credit">' . $credit . '</figcaption>';
-        }
         $html .= '</figure>';
     }
     $html .= '<div class="founder-copy"><div class="founder-paragraphs">';
@@ -432,7 +428,7 @@ function linka_newyear_html(bool $preview = false): string
         $document = new DOMDocument();
         $previous = libxml_use_internal_errors(true);
         $document->loadHTML('<?xml encoding="UTF-8">' . $html);
-        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal"])]') as $node) {
+        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal" or @id="founder-photo-credit"])]') as $node) {
             $key = linka_newyear_copy_key($node);
             $value = $settings['copy'][$key] ?? $settings['copy'][hash('sha256', trim($node->nodeValue))] ?? '';
             if ($value !== '') {

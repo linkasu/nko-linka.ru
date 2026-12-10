@@ -67,9 +67,15 @@
             if (!action) return;
             const previous = doc.getElementById('founder-appeal');
             if (previous) previous.remove();
-            if (!document.getElementById('ny-founder-visible').checked) return;
-            const block = doc.createElement('aside');
+            const visible = document.getElementById('ny-founder-visible').checked;
             const url = input(field).value;
+            const credit = doc.getElementById('founder-photo-credit');
+            if (credit) {
+                credit.textContent = visible && url ? field.dataset.credit : '';
+                credit.hidden = !credit.textContent;
+            }
+            if (!visible) return;
+            const block = doc.createElement('aside');
             block.id = 'founder-appeal';
             block.className = 'founder-appeal' + (url ? ' has-photo' : '');
             block.setAttribute('aria-label', 'Обращение основателя');
@@ -87,12 +93,6 @@
                 image.loading = 'eager';
                 frame.append(image);
                 figure.append(frame);
-                if (field.dataset.credit) {
-                    const credit = doc.createElement('figcaption');
-                    credit.className = 'founder-credit';
-                    credit.textContent = field.dataset.credit;
-                    figure.append(credit);
-                }
                 block.append(figure);
             }
             const copy = doc.createElement('div');
