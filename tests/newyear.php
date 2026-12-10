@@ -22,7 +22,8 @@ foreach ([['total' => '', 'goal' => '1500000'], ['total' => '320000', 'goal' => 
     ny_check(linka_newyear_progress($invalid) === null, 'Unverified or invalid progress must remain hidden.');
 }
 ny_check(linka_newyear_amounts('500, 1000, 2000, 3000, 5000') === [500, 1000, 2000, 3000, 5000], 'Approved presets must be editable.');
-foreach (['99,1000', '1000,300001', '1000,1000', '500,2000', '1000,1e3'] as $bad) {
+ny_check(linka_newyear_amounts('500,2000') === [500,2000], 'The new 2000 default must not require a separate 1000 preset.');
+foreach (['99,2000', '2000,300001', '2000,2000', '500,1000', '2000,2e3'] as $bad) {
     ny_check(linka_newyear_amounts($bad) === null, 'Invalid or ambiguous presets accepted.');
 }
 ny_check(linka_newyear_photo_style(['hero_x' => 0, 'hero_y' => 100, 'hero_scale' => 2], 'hero') === 'object-position:0% 100%;transform:scale(2);transform-origin:0% 100%', 'Zoom must preserve the chosen focal point.');

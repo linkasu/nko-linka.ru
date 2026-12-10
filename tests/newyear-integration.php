@@ -48,6 +48,39 @@ ny_check($xpath->query('//div[@class="letter-copy"]/p[@class="signature"]/follow
 ny_check($xpath->query('//section[contains(@class,"farewell")]//a[@href="#donate"]')->length === 0, 'The final greeting must not gain a payment CTA.');
 $form = linka_nko_render_donation_fields(null, true);
 ny_check(str_contains($form, 'value="2000"') && str_contains($form, 'name="newyear_source"'), 'Newyear preset or source missing.');
+$saved_recurring = getenv('YOOKASSA_RECURRING_ENABLED');
+$saved_defaults_settings = get_option('linka_newyear_settings');
+putenv('YOOKASSA_RECURRING_ENABLED=true');
+$defaults = static function (string $html): DOMXPath {
+    $doc = new DOMDocument();
+    @$doc->loadHTML('<?xml encoding="UTF-8">' . $html);
+    return new DOMXPath($doc);
+};
+$df = $defaults(linka_nko_render_donation_fields(null, true));
+ny_check($df->query('//input[@name="donation_amount" and @value="2000" and @checked]')->length === 1
+    && $df->query('//input[@name="donation_frequency" and @value="monthly" and @checked]')->length === 1,
+    'Only the New Year form must default to 2000 monthly.');
+ny_check($df->query('//input[@type="checkbox" and @checked]')->length === 0, 'Monthly defaults must never imply consent.');
+ny_check(trim($df->evaluate('string(//button[@type="submit"])')) === 'Пожертвовать ♡', 'Without JavaScript the button must stay neutral when amount or frequency is changed.');
+foreach ([null, (object) ['campaign_id' => 99999, 'version' => 1, 'purpose' => 'CI defaults']] as $target) {
+    $ordinary = $defaults(linka_nko_render_donation_fields($target));
+    ny_check($ordinary->query('//input[@name="donation_amount" and @value="1000" and @checked]')->length === 1
+        && $ordinary->query('//input[@name="donation_frequency" and @value="one_time" and (@checked or @type="hidden")]')->length === 1
+        && $ordinary->query('//input[@name="donation_frequency" and @value="monthly" and @checked]')->length === 0,
+        'General and targeted donation defaults must remain unchanged.');
+}
+update_option('linka_newyear_settings', ['amounts' => [500, 1000]], false);
+$legacy_default = $defaults(linka_nko_render_donation_fields(null, true));
+ny_check($legacy_default->query('//input[@name="donation_amount" and @value="custom" and @checked]')->length === 1
+    && $legacy_default->query('//input[@name="custom_amount" and @value="2000"]')->length === 1,
+    'Legacy presets without 2000 must still select an effective amount of 2000.');
+update_option('linka_newyear_settings', $saved_defaults_settings, false);
+putenv('YOOKASSA_RECURRING_ENABLED=false');
+$disabled_recurring = $defaults(linka_nko_render_donation_fields(null, true));
+ny_check($disabled_recurring->query('//input[@name="donation_frequency" and @type="hidden" and @value="one_time"]')->length === 1
+    && $disabled_recurring->query('//input[@name="donation_frequency" and @value="monthly"]')->length === 0,
+    'New defaults must not bypass the runtime recurring gate.');
+putenv($saved_recurring === false ? 'YOOKASSA_RECURRING_ENABLED' : 'YOOKASSA_RECURRING_ENABLED=' . $saved_recurring);
 ny_check(str_contains($form, 'name="personal_data_consent"') && str_contains($form, 'name="offer_accepted"'), 'Separate legal consents lost.');
 ny_check(!str_contains($form, 'name="campaign_id"'), 'General donation incorrectly became targeted.');
 $rolled = null;

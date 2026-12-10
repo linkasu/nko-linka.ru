@@ -68,6 +68,9 @@ function linka_nko_render_donation_fields(?object $target = null, bool $newyear 
         $is_configured = $is_configured && linka_nko_campaign_payments_enabled();
         $recurring_enabled = false;
     }
+    $amounts = $newyear ? linka_newyear_settings()['amounts'] : LINKA_NKO_DONATION_AMOUNTS;
+    $default_amount = $newyear ? 2000 : 1000;
+    $custom_default = !in_array($default_amount, $amounts, true);
     $raw_status = $_GET['donation'] ?? '';
     $status = is_scalar($raw_status) ? sanitize_key((string) wp_unslash($raw_status)) : '';
 
@@ -106,11 +109,11 @@ function linka_nko_render_donation_fields(?object $target = null, bool $newyear 
           <fieldset class="donation-form__frequency">
             <legend>Периодичность</legend>
             <label>
-              <input type="radio" name="donation_frequency" value="<?php echo esc_attr(LINKA_NKO_DONATION_FREQUENCY_ONE_TIME); ?>" checked>
+              <input type="radio" name="donation_frequency" value="<?php echo esc_attr(LINKA_NKO_DONATION_FREQUENCY_ONE_TIME); ?>" <?php checked($newyear, false); ?>>
               Разово
             </label>
             <label>
-              <input type="radio" name="donation_frequency" value="<?php echo esc_attr(LINKA_NKO_DONATION_FREQUENCY_MONTHLY); ?>">
+              <input type="radio" name="donation_frequency" value="<?php echo esc_attr(LINKA_NKO_DONATION_FREQUENCY_MONTHLY); ?>" <?php checked($newyear, true); ?>>
               Ежемесячно
             </label>
           </fieldset>
@@ -124,19 +127,19 @@ function linka_nko_render_donation_fields(?object $target = null, bool $newyear 
 
         <fieldset class="donation-form__amounts">
           <legend>Сумма пожертвования</legend>
-          <?php foreach ($newyear ? linka_newyear_settings()['amounts'] : LINKA_NKO_DONATION_AMOUNTS as $amount) : ?>
+          <?php foreach ($amounts as $amount) : ?>
             <label>
-              <input type="radio" name="donation_amount" value="<?php echo esc_attr((string) $amount); ?>" <?php checked($amount, 1000); ?>>
+              <input type="radio" name="donation_amount" value="<?php echo esc_attr((string) $amount); ?>" <?php checked($amount, $default_amount); ?>>
               <?php echo esc_html(number_format($amount, 0, '.', ' ')); ?> ₽
             </label>
           <?php endforeach; ?>
           <label>
-            <input type="radio" name="donation_amount" value="custom">
+            <input type="radio" name="donation_amount" value="custom" <?php checked($custom_default, true); ?>>
             Другая сумма
           </label>
           <label class="donation-form__custom-amount">
             <span>Введите сумму в рублях</span>
-            <input type="number" name="custom_amount" min="<?php echo esc_attr((string) LINKA_NKO_DONATION_MIN_AMOUNT); ?>" max="<?php echo esc_attr((string) LINKA_NKO_DONATION_MAX_AMOUNT); ?>" step="1" inputmode="numeric">
+            <input type="number" name="custom_amount" min="<?php echo esc_attr((string) LINKA_NKO_DONATION_MIN_AMOUNT); ?>" max="<?php echo esc_attr((string) LINKA_NKO_DONATION_MAX_AMOUNT); ?>" step="1" inputmode="numeric" value="<?php echo $custom_default ? esc_attr((string) $default_amount) : ''; ?>">
           </label>
         </fieldset>
 
@@ -184,7 +187,7 @@ function linka_nko_render_donation_fields(?object $target = null, bool $newyear 
 
         <p class="donation-form__note">После нажатия кнопки откроется платежная страница YooKassa со всеми доступными для магазина способами оплаты.</p>
 
-        <button class="button" type="submit" <?php disabled(!$is_configured); ?>><?php echo $newyear ? 'Пожертвовать 1 000 ₽ ♡' : 'Пожертвовать'; ?></button>
+        <button class="button" type="submit" <?php disabled(!$is_configured); ?>><?php echo $newyear ? 'Пожертвовать ♡' : 'Пожертвовать'; ?></button>
       </form>
     </section>
     <?php

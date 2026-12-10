@@ -169,6 +169,7 @@ jobs:
             php /usr/local/share/linka-newyear/originals.php --apply
             php -d zend.assertions=1 /tests/newyear-photos-integration.php
             chown -R www-data:www-data /var/www/html/wp-content/uploads
+            export YOOKASSA_RECURRING_ENABLED=true
             exec apache2-foreground'
           ready=0
           for attempt in $(seq 1 90); do

@@ -40,7 +40,7 @@ function linka_newyear_admin(): void
         } elseif (!is_string($supporters) || strlen($supporters) > 20000) {
             echo '<div class="notice notice-error"><p>Содержимое блока партнёров должно быть текстом не длиннее 20 КБ. Изменения не сохранены.</p></div>';
         } elseif ($amounts === null) {
-            echo '<div class="notice notice-error"><p>Укажите до 8 разных целых сумм от 100 до 300 000 ₽ через запятую. Включите 1000 ₽ — сумму по умолчанию.</p></div>';
+            echo '<div class="notice notice-error"><p>Укажите до 8 разных целых сумм от 100 до 300 000 ₽ через запятую. Включите 2000 ₽ — сумму по умолчанию.</p></div>';
         } elseif ($goal !== '' && !preg_match('/^[1-9][0-9]{0,8}$/D', $goal)) {
             echo '<div class="notice notice-error"><p>Укажите цель положительным целым числом рублей или оставьте поле пустым.</p></div>';
         } elseif ($total !== '' && (!preg_match('/^(0|[1-9][0-9]{0,8})$/D', $total)

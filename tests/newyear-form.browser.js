@@ -15,6 +15,9 @@
   try {
     check(details.hidden && form.querySelector('[name="donor_name"]').disabled, 'Contact fields must be hidden and disabled on the first step.');
     const monthly = form.querySelector('[name="donation_frequency"][value="monthly"]');
+    const initialChoice = form.querySelector('[name="donation_amount"]:checked')?.value;
+    check(initialChoice === '2000' || (initialChoice === 'custom' && Number(custom.value) === 2000), 'A fresh New Year form must select 2000 rubles.');
+    check(!monthly || monthly.checked, 'When recurring is enabled, a fresh form must select monthly.');
     if (monthly) { monthly.checked = true; emit(monthly); }
     const other = form.querySelector('[name="donation_amount"][value="custom"]');
     other.checked = true;

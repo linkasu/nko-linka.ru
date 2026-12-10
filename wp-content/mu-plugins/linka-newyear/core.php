@@ -42,7 +42,7 @@ function linka_newyear_amounts(string $input): ?array
         }
         $amounts[] = (int) $part;
     }
-    return in_array(1000, $amounts, true) && count(array_unique($amounts)) === count($amounts) ? $amounts : null;
+    return in_array(2000, $amounts, true) && count(array_unique($amounts)) === count($amounts) ? $amounts : null;
 }
 
 function linka_newyear_assets(): string
