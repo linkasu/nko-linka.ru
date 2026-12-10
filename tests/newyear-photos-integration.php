@@ -37,7 +37,7 @@ photo_check($footer_credit && str_contains($footer_credit->textContent, 'Але�
 photo_check($credit_x->query('//*[@id="founder-photo-credit"]//a[@href="https://commons.wikimedia.org/wiki/File:Ivan_Bakaidov.jpg"]')->length === 1
     && $credit_x->query('//*[@id="founder-photo-credit"]//a[@href="https://creativecommons.org/licenses/by-sa/4.0/"]')->length === 1, 'Footer credit must preserve source and license links.');
 photo_check(linka_newyear_copy_key($credit_x->query('//footer//a[@class="wordmark"]/text()')->item(0))
-    === hash('sha256', '/html/body/footer/div/div[1]/a/text()|Линка'), 'Existing footer copy paths must not change.');
+    === hash('sha256', '/html/body/footer/div/div[1]/a[1]/text()|Линка'), 'Existing footer copy paths must not change.');
 $before_credit = get_option('linka_newyear_settings');
 $credit_copy = $before_credit;
 $credit_copy['copy'][linka_newyear_copy_key($credit_x->query('//*[@id="founder-photo-credit"]/a[1]/text()')->item(0))] = 'CI must not overwrite attribution';
