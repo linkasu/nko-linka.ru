@@ -35,7 +35,7 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <meta name="twitter:title" content="Каждому есть что сказать">
 <meta name="twitter:description" content="<?php echo esc_attr($description); ?>">
 <meta name="twitter:image" content="<?php echo esc_url($og_image); ?>">
-<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261210-final'); ?>">
+<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261210-founder'); ?>">
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/site.js?v=20261209-v3'); ?>"></script><?php endif; ?>
 </head>
 <body data-seasonal="<?php echo $seasonal ? 'true' : 'false'; ?>" data-canonical="<?php echo esc_url($base_url . '/'); ?>">
@@ -154,6 +154,7 @@ if (empty($settings['partners'])) {
 <p>Каждое ваше пожертвование — это вклад в нашу общую работу и в будущее людей, для которых технологии становятся возможностью общаться, учиться и жить более самостоятельной жизнью.</p>
 <?php if ($seasonal) : ?><p class="serif-lead">Помогите нашему новогоднему желанию сбыться.</p><?php endif; ?>
 <p class="signature">С уважением и благодарностью,<br>команда «Линки»</p>
+<?php echo linka_newyear_founder_html($settings); ?>
 <a class="button letter-action" href="#donate">Поддержать «Линку» <?php echo $heart; ?></a>
 </div>
 </div>

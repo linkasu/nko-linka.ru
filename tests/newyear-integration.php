@@ -184,6 +184,41 @@ $final = new DOMDocument();
 $wish_texts = [];
 foreach ((new DOMXPath($final))->query('//div[@class="wish-note"]/p') as $node) $wish_texts[] = $node->textContent;
 ny_check($wish_texts === ['Самостоятельно выбрать подарок', 'Выучить и рассказать новогоднее стихотворение', 'Поздравить друга', 'Сказать близким: «Я вас люблю»'], 'All four final wishes must match exactly, without trailing periods.');
+$before_founder = get_option('linka_newyear_settings');
+$base_founder_doc = new DOMDocument();
+@$base_founder_doc->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
+$base_founder_x = new DOMXPath($base_founder_doc);
+$cta_node = $base_founder_x->query('//a[contains(@class,"letter-action")]/text()')->item(0);
+$cta_key = linka_newyear_copy_key($cta_node);
+$founder_defaults = linka_newyear_founder_defaults();
+update_option('linka_newyear_settings', array_replace($before_founder, $founder_defaults, ['founder_visible' => true]), false);
+$founder_doc = new DOMDocument();
+@$founder_doc->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
+$fx = new DOMXPath($founder_doc);
+$paragraphs = [];
+foreach ($fx->query('//*[@id="founder-appeal"]//*[@class="founder-paragraphs"]/p') as $node) $paragraphs[] = $node->textContent;
+ny_check($paragraphs === [
+    'Когда я начинал разрабатывать программы, мне хотелось решить проблему, с которой я сам сталкиваюсь каждый день. Сегодня этими программами пользуются тысячи людей, и для меня это огромная радость.',
+    'Мне очень хочется, чтобы технологии оставались доступными для всех, кто в них нуждается, независимо от жизненных обстоятельств и финансовых возможностей.',
+    'В преддверии Нового года хочу поблагодарить каждого, кто верит в наше дело и помогает нам двигаться вперёд.',
+    'Пусть наступающий год принесёт вам много хорошего!',
+], 'Founder paragraphs must match COPY.md exactly.');
+ny_check($fx->evaluate('normalize-space(//*[@class="founder-signature"]/strong)') === 'Иван Бакаидов'
+    && $fx->evaluate('normalize-space(//*[@class="founder-signature"]/span)') === 'Основатель АНО «Линка», программист с ДЦП', 'Founder signature must match approved copy.');
+ny_check($fx->query('//div[@class="letter-copy"]/p[@class="signature"]/following-sibling::*[1][@id="founder-appeal"]/following-sibling::*[1][contains(@class,"letter-action")]')->length === 1, 'Founder appeal must be inside the letter after its signature and before the existing CTA.');
+ny_check($fx->query('//*[@id="founder-appeal"]//figure | //*[@id="founder-appeal"]//h2 | //*[@id="founder-appeal"]//a')->length === 0, 'Without a portrait no placeholder, extra heading or CTA may appear.');
+ny_check(linka_newyear_copy_key($fx->query('//a[contains(@class,"letter-action")]/text()')->item(0)) === $cta_key, 'Founder addition must preserve the existing CTA copy key.');
+$appeal = $fx->query('//*[@id="founder-appeal"]')->item(0);
+$appeal->parentNode->removeChild($appeal);
+ny_check(preg_replace('/\s+/u', ' ', $fx->evaluate('string(//body)')) === preg_replace('/\s+/u', ' ', $base_founder_x->evaluate('string(//body)')), 'Every existing public text must remain unchanged.');
+$founder_input = ['founder_present' => '1', 'founder_visible' => '1', 'founder_name' => 'Иван Бакаидов',
+    'founder_role' => $founder_defaults['founder_role'], 'founder_paragraphs' => $founder_defaults['founder_paragraphs']];
+ny_check(linka_newyear_founder_input($founder_input, $founder_defaults)['founder_visible'], 'Approved founder text must be editable.');
+foreach ([['founder_name' => []], ['founder_role' => ''], ['founder_visible' => 'maybe'],
+    ['founder_paragraphs' => ['one']], ['founder_paragraphs' => [[], '', '', '']]] as $bad) {
+    ny_check(linka_newyear_founder_input(array_replace($founder_input, $bad), $founder_defaults) === null, 'Invalid founder input must be rejected.');
+}
+update_option('linka_newyear_settings', $before_founder, false);
 $_GET = ['p' => (string) $first, 'key' => linka_newyear_result_key($first)];
 foreach (['pending' => 'Проверяем оплату', 'succeeded' => 'Спасибо, что верите в нас!', 'canceled' => 'Платёж не завершён'] as $status => $heading) {
     $wpdb->update(linka_nko_donation_tables()['payments'], ['status' => $status], ['id' => $first]);

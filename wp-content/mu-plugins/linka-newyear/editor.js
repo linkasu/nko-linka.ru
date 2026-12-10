@@ -60,16 +60,76 @@
             return values;
         }
 
+        function renderFounder(field) {
+            const doc = preview && preview.contentDocument;
+            if (!doc) return;
+            const action = doc.querySelector('.letter-action');
+            if (!action) return;
+            const previous = doc.getElementById('founder-appeal');
+            if (previous) previous.remove();
+            if (!document.getElementById('ny-founder-visible').checked) return;
+            const block = doc.createElement('aside');
+            const url = input(field).value;
+            block.id = 'founder-appeal';
+            block.className = 'founder-appeal' + (url ? ' has-photo' : '');
+            block.setAttribute('aria-label', 'Обращение основателя');
+            const name = document.getElementById('ny-founder-name').value;
+            if (url) {
+                const figure = doc.createElement('figure');
+                const frame = doc.createElement('div');
+                frame.className = 'founder-portrait';
+                const image = doc.createElement('img');
+                image.dataset.photo = 'founder';
+                image.src = url;
+                image.alt = document.getElementById('ny-founder-alt').value || name;
+                image.width = 1000;
+                image.height = 1500;
+                image.loading = 'eager';
+                frame.append(image);
+                figure.append(frame);
+                if (field.dataset.credit) {
+                    const credit = doc.createElement('figcaption');
+                    credit.className = 'founder-credit';
+                    credit.textContent = field.dataset.credit;
+                    figure.append(credit);
+                }
+                block.append(figure);
+            }
+            const copy = doc.createElement('div');
+            copy.className = 'founder-copy';
+            const paragraphs = doc.createElement('div');
+            paragraphs.className = 'founder-paragraphs';
+            field.querySelectorAll('[data-founder-paragraph]').forEach(control => {
+                const p = doc.createElement('p');
+                p.textContent = control.value;
+                paragraphs.append(p);
+            });
+            copy.append(paragraphs);
+            const signature = doc.createElement('p');
+            signature.className = 'founder-signature';
+            const strong = doc.createElement('strong');
+            strong.textContent = name;
+            const role = doc.createElement('span');
+            role.textContent = document.getElementById('ny-founder-role').value;
+            signature.append(strong, role);
+            copy.append(signature);
+            block.append(copy);
+            action.before(block);
+        }
+
         function render(field) {
             const values = framing(field);
             const url = input(field).value || field.dataset.defaultUrl;
             const position = values.x + '% ' + values.y + '%';
             const thumb = field.querySelector('.ny-editor-thumb');
             if (thumb) {
-                if (thumb.getAttribute('src') !== url) thumb.src = url;
+                if (url && thumb.getAttribute('src') !== url) thumb.src = url;
+                if (!url) thumb.removeAttribute('src');
+                thumb.hidden = !url;
                 thumb.style.objectPosition = position;
             }
             if (!preview || !preview.contentDocument) return;
+            if (field.dataset.photo === 'founder') renderFounder(field);
             preview.contentDocument.querySelectorAll('img[data-photo="' + field.dataset.photo + '"]')
                 .forEach(function (image) {
                     if (image.getAttribute('src') !== url) {
@@ -90,7 +150,8 @@
                 item.classList.toggle('is-active', item === field);
             });
             if (!preview || !preview.contentDocument) return;
-            const image = preview.contentDocument.querySelector('img[data-photo="' + activePhoto + '"]');
+            const image = preview.contentDocument.querySelector('img[data-photo="' + activePhoto + '"]')
+                || (activePhoto === 'founder' && preview.contentDocument.getElementById('founder-appeal'));
             if (image) {
                 preview.contentWindow.scrollTo({
                     top: Math.max(0, image.getBoundingClientRect().top + preview.contentWindow.scrollY - 80),
@@ -105,10 +166,20 @@
             });
         }
 
+        function setCredit(field, attachment) {
+            if (field.dataset.photo !== 'founder') return;
+            const template = document.createElement('template');
+            template.innerHTML = typeof attachment.caption === 'string' ? attachment.caption : '';
+            field.dataset.credit = template.content.textContent.trim();
+        }
+
         function useAttachment(field, attachment, original, reset) {
             input(field).value = attachment.url;
             input(field, '-id').value = attachment.id;
-            if (original) input(field, '-original-id').value = attachment.id;
+            if (original) {
+                input(field, '-original-id').value = attachment.id;
+                setCredit(field, attachment);
+            }
             if (reset) resetFraming(field);
             dirty = true;
             render(field);
@@ -149,6 +220,7 @@
                 const attachment = wp.media.attachment(id);
                 await attachment.fetch();
                 if (!validAttachment(attachment.toJSON()) || !mimeTypes.includes(attachment.get('mime'))) throw new Error('Invalid attachment');
+                setCredit(field, attachment.toJSON());
                 if (action === 'restore') {
                     useAttachment(field, attachment.toJSON(), false, true);
                     announce('Исходная фотография восстановлена. Сохраните изменения.');
@@ -267,6 +339,12 @@
         fields.forEach(function (field) {
             field.addEventListener('focusin', function () { focusPhoto(field); });
             field.addEventListener('pointerdown', function () { focusPhoto(field); });
+            field.querySelectorAll('[data-founder-field]').forEach(function (control) {
+                control.addEventListener('input', function () {
+                    dirty = true;
+                    render(field);
+                });
+            });
             field.querySelectorAll('[data-setting]').forEach(function (range) {
                 if (!range.labels.length && !range.hasAttribute('aria-label')) {
                     const labels = { scale: 'Масштаб', x: 'Положение по горизонтали', y: 'Положение по вертикали' };
@@ -288,6 +366,17 @@
                         dirty = true;
                         render(field);
                         announce('Положение и масштаб сброшены. Сохраните изменения.');
+                    } else if (action === 'remove') {
+                        input(field).value = '';
+                        input(field, '-id').value = '0';
+                        dirty = true;
+                        render(field);
+                        announce('Фото убрано из блока, исходник сохранён в медиатеке. Сохраните изменения.');
+                    } else if (action === 'preview') {
+                        render(field);
+                        activePhoto = '';
+                        focusPhoto(field);
+                        preview.scrollIntoView({ block: 'center' });
                     } else if (!window.wp || !wp.media) {
                         announce('Медиатека WordPress недоступна. Обновите страницу после сохранения изменений.');
                     } else if (action === 'select') {

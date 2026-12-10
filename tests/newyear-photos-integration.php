@@ -23,6 +23,11 @@ update_option('show_avatars', 0);
 $settings = linka_newyear_settings();
 photo_check(count(get_posts(['post_type' => 'attachment', 'post_status' => 'inherit', 'posts_per_page' => -1,
     'fields' => 'ids', 'meta_key' => '_linka_newyear_original_sha256'])) === 3, 'Importing the approved originals twice must not create duplicates.');
+photo_check(count(get_posts(['post_type' => 'attachment', 'post_status' => 'inherit', 'posts_per_page' => -1,
+    'fields' => 'ids', 'meta_key' => '_linka_newyear_founder_original_sha256'])) === 1, 'Founder installation must import exactly one original.');
+photo_check($settings['founder_visible'] && hash_file('sha256', get_attached_file($settings['founder_original_id'])) === '74eaad72461c4acd1189c75b65b70925ee20edb6abaaad1425f178a017b786f5', 'Approved founder original or visibility not initialized.');
+photo_check(str_contains(linka_newyear_founder_html($settings), 'CC BY-SA 4.0')
+    && str_contains(linka_newyear_founder_html($settings), 'Алексей Костромин'), 'Public portrait must credit its photographer and license.');
 $original = $settings['hero_original_id'];
 $partner_input = [
     8 => ['name' => 'Партнёр Б', 'url' => '', 'logo_id' => $original, 'alt' => 'Логотип Б', 'visible' => '1'],
@@ -85,9 +90,10 @@ linka_newyear_admin();
 ob_end_clean();
 $after = get_option('linka_newyear_settings');
 $photo_keys = [];
-foreach (['hero','people','screen'] as $name) {
+foreach (['hero','people','screen','founder'] as $name) {
     foreach (['','_id','_original_id','_scale','_x','_y'] as $suffix) $photo_keys[$name . $suffix] = true;
 }
+$photo_keys['founder_alt'] = true;
 photo_check(array_diff_key($before, $photo_keys) === array_diff_key($after, $photo_keys), 'Photo-only saving must not rewrite financial, seasonal or copy settings.');
 photo_check($after['hero_id'] === $cropped['id'] && $after['hero_original_id'] === $original
     && $after['hero_scale'] === 1.25 && $after['hero_x'] === 25 && $after['hero_y'] === 75, 'Photo settings were not persisted.');
@@ -124,5 +130,5 @@ $clean['socials'] = [];
 update_option('linka_newyear_settings', $clean, false);
 $preview = linka_newyear_html(true);
 photo_check(!str_contains($preview, '<script') && !str_contains($preview, '<iframe') && str_contains($preview, 'photo-preview-placeholder'), 'Preview must not load payment frames or analytics scripts.');
-photo_check(substr_count($preview, 'data-photo=') === 3 && str_contains(linka_newyear_html(), 'id="donation-form"'), 'Preview must reuse all photo slots without disabling the real form.');
+photo_check(substr_count($preview, 'data-photo=') === 4 && str_contains(linka_newyear_html(), 'id="donation-form"'), 'Preview must reuse all photo slots without disabling the real form.');
 echo "Newyear native cropping and photo save checks passed\n";

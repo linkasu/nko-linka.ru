@@ -17,8 +17,8 @@ add_action('admin_enqueue_scripts', static function ($hook): void {
         wp_enqueue_media();
         wp_enqueue_script('imgareaselect');
         wp_enqueue_style('imgareaselect');
-        wp_enqueue_script('linka-newyear-editor', linka_newyear_assets() . '/editor.js', ['media-views', 'imgareaselect'], '20261209', true);
-        wp_enqueue_style('linka-newyear-editor', linka_newyear_assets() . '/editor.css', [], '20261210');
+        wp_enqueue_script('linka-newyear-editor', linka_newyear_assets() . '/editor.js', ['media-views', 'imgareaselect'], '20261210-founder', true);
+        wp_enqueue_style('linka-newyear-editor', linka_newyear_assets() . '/editor.css', [], '20261210-founder');
         wp_enqueue_script('linka-newyear-links', linka_newyear_assets() . '/links.js', ['media-views'], '20261210', true);
     }
 });

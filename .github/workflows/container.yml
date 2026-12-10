@@ -145,7 +145,8 @@ jobs:
             php -l wp-content/mu-plugins/linka-newyear.php
             php tests/newyear.php
             php tests/newyear-photos.php
-            php -l scripts/newyear-originals.php'
+            php -l scripts/newyear-originals.php
+            php -l scripts/newyear-founder.php'
           node --check wp-content/mu-plugins/linka-newyear/site.js
           node --check wp-content/mu-plugins/linka-newyear/form.js
           node --check tests/newyear-form.browser.js
@@ -167,6 +168,9 @@ jobs:
             php /usr/local/share/linka-newyear/originals.php --check
             php /usr/local/share/linka-newyear/originals.php --apply
             php /usr/local/share/linka-newyear/originals.php --apply
+            php /usr/local/share/linka-newyear/founder.php --check
+            php /usr/local/share/linka-newyear/founder.php --apply
+            php /usr/local/share/linka-newyear/founder.php --apply
             php -d zend.assertions=1 /tests/newyear-photos-integration.php
             chown -R www-data:www-data /var/www/html/wp-content/uploads
             export YOOKASSA_RECURRING_ENABLED=true

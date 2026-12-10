@@ -18,6 +18,7 @@ function linka_newyear_admin(): void
         check_admin_referer('linka_newyear_settings');
         $input = wp_unslash($_POST);
         $photos = linka_newyear_photo_input($input, $settings);
+        $founder = linka_newyear_founder_input($input, $settings);
         $supporters = $input['supporters'] ?? $settings['supporters'];
         $links = [];
         foreach (['partners', 'socials'] as $kind) {
@@ -35,6 +36,8 @@ function linka_newyear_admin(): void
             $settings = array_replace($settings, $photos);
             update_option('linka_newyear_settings', array_replace((array) get_option('linka_newyear_settings', []), $photos), false);
             echo '<div class="notice notice-success"><p>Фотографии сохранены. Остальные настройки страницы не изменены.</p></div>';
+        } elseif ($founder === null) {
+            echo '<div class="notice notice-error"><p>Проверьте обращение основателя: четыре абзаца до 2000 символов, имя до 160, подпись до 240. Для видимого блока заполните все поля. Изменения не сохранены.</p></div>';
         } elseif (in_array(null, $links, true)) {
             echo '<div class="notice notice-error"><p>Проверьте партнёров и соцсети: не более 20 записей каждого типа, корректные http(s)-ссылки и изображения. Видимой записи нужно название, соцсети — также ссылка. Изменения не сохранены.</p></div>';
         } elseif (!is_string($supporters) || strlen($supporters) > 20000) {
@@ -54,6 +57,7 @@ function linka_newyear_admin(): void
             $settings['amounts'] = $amounts;
             $settings['supporters'] = linka_newyear_supporters_html($supporters);
             $settings = array_replace($settings, $links);
+            $settings = array_replace($settings, $founder);
             $settings = array_replace($settings, $photos);
             foreach ((array) ($input['copy'] ?? []) as $key => $value) {
                 if (preg_match('/^[a-f0-9]{64}$/D', $key) && is_string($value) && strlen($value) <= 12000) {
@@ -94,7 +98,7 @@ function linka_newyear_admin(): void
     require __DIR__ . '/landing.php';
     $document->loadHTML('<?xml encoding="UTF-8">' . ob_get_clean());
     $seen = [];
-    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials"])]') as $node) {
+    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal"])]') as $node) {
         $text = trim($node->nodeValue);
         if (mb_strlen($text) < 2 || is_numeric(str_replace(' ', '', $text))) {
             continue;
@@ -165,10 +169,23 @@ function linka_newyear_photo_editor(array $settings): void
     echo '<p>Для главного фото оставьте в фокусе мальчика и сотрудницу. Используйте только обычное кадрирование, без изменения людей и дорисовывания фона.</p>';
     echo '<noscript><p>Для медиатеки и живого предпросмотра необходимо включить JavaScript.</p></noscript>';
     echo '<div class="ny-editor-layout"><div class="ny-editor-controls">';
-    foreach (['hero' => 'Главное фото', 'people' => 'Девочка со взрослыми', 'screen' => 'Экран программы'] as $name => $label) {
+    foreach (['hero' => 'Главное фото', 'people' => 'Девочка со взрослыми', 'screen' => 'Экран программы', 'founder' => 'Личное обращение Ивана'] as $name => $label) {
         $default_url = linka_newyear_photo_url([], $name);
-        echo '<fieldset data-photo="' . $name . '" data-default-url="' . esc_url($default_url) . '"><legend>' . esc_html($label) . '</legend>';
-        echo '<img class="ny-editor-thumb" src="' . esc_url(linka_newyear_photo_url($settings, $name)) . '" alt="' . esc_attr($label) . ' — файл фотографии">';
+        $url = linka_newyear_photo_url($settings, $name);
+        $credit = $name === 'founder' ? wp_strip_all_tags(linka_newyear_founder_credit($settings)) : '';
+        echo '<fieldset data-photo="' . $name . '" data-default-url="' . esc_url($default_url) . '" data-credit="' . esc_attr($credit) . '"><legend>' . esc_html($label) . '</legend>';
+        if ($name === 'founder') {
+            echo '<input type="hidden" name="founder_present" value="1"><input type="hidden" name="founder_visible" value="0"><p><label><input id="ny-founder-visible" data-founder-field type="checkbox" name="founder_visible" value="1" ' . checked($settings['founder_visible'], true, false) . '> Показывать обращение</label></p>';
+            foreach (['name' => ['Имя', 160], 'role' => ['Подпись', 240]] as $key => [$title, $limit]) {
+                echo '<p><label for="ny-founder-' . $key . '">' . $title . '</label><input class="widefat" data-founder-field id="ny-founder-' . $key . '" name="founder_' . $key . '" maxlength="' . $limit . '" value="' . esc_attr($settings['founder_' . $key]) . '"></p>';
+            }
+            foreach ($settings['founder_paragraphs'] as $index => $paragraph) {
+                echo '<p><label for="ny-founder-paragraph-' . $index . '">Абзац ' . ($index + 1) . '</label><textarea class="widefat" data-founder-field data-founder-paragraph id="ny-founder-paragraph-' . $index . '" name="founder_paragraphs[]" rows="3" maxlength="2000">' . esc_textarea($paragraph) . '</textarea></p>';
+            }
+            echo '<p>Текст, подпись и видимость публикуются кнопкой «Сохранить страницу». Кнопка «Сохранить фотографии» меняет только фото и alt. Без фото блок становится текстовым. Источник и лицензия выводятся из подписи исходника в медиатеке.</p>';
+            echo '<p><label for="ny-founder-alt">Alt портрета</label><input class="widefat" id="ny-founder-alt" data-founder-field name="founder_alt" maxlength="200" value="' . esc_attr($settings['founder_alt']) . '"></p>';
+        }
+        echo '<img class="ny-editor-thumb" ' . ($url ? 'src="' . esc_url($url) . '"' : 'hidden') . ' alt="' . esc_attr($label) . ' — файл фотографии">';
         echo '<input type="hidden" id="ny-' . $name . '" name="' . $name . '" value="' . esc_attr($settings[$name] ?? '') . '">';
         foreach (['id', 'original-id'] as $suffix) {
             $key = $name . '_' . str_replace('-', '_', $suffix);
@@ -176,6 +193,9 @@ function linka_newyear_photo_editor(array $settings): void
         }
         echo '<p><button class="button" type="button" data-photo-action="select">Выбрать или загрузить</button> <button class="button" type="button" data-photo-action="crop">Кадрировать оригинал</button></p>';
         echo '<p><button class="button" type="button" data-photo-action="restore">Восстановить оригинал</button> <button class="button" type="button" data-photo-action="reset">Сбросить положение</button></p>';
+        if ($name === 'founder') {
+            echo '<p><button class="button" type="button" data-photo-action="remove">Убрать фото из блока</button> <button class="button" type="button" data-photo-action="preview">Предпросмотр обращения</button></p>';
+        }
         foreach (['scale' => ['Масштаб', 1, 2, .05, 1], 'x' => ['По горизонтали', 0, 100, 1, 50], 'y' => ['По вертикали', 0, 100, 1, 50]] as $key => [$title, $min, $max, $step, $default]) {
             $field = $name . '_' . $key;
             echo '<p><label for="ny-' . $name . '-' . $key . '">' . esc_html($title) . '</label> <output for="ny-' . $name . '-' . $key . '"></output>';

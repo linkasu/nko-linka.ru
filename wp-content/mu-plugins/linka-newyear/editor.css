@@ -83,6 +83,10 @@
     background: #f0f0f1;
 }
 
+#ny-photo-editor .ny-editor-thumb[hidden] {
+    display: none;
+}
+
 #ny-photo-editor input[type="range"] {
     width: 100%;
     min-height: 28px;

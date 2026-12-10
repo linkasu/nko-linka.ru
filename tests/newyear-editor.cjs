@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_modules/playwright'));
 
 (async () => {
@@ -101,6 +102,80 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         await Promise.all([page.waitForNavigation(), page.locator('#ny-save-photos').click()]);
         await page.reload();
         assert.equal(await page.locator('#ny-hero-id').inputValue(), source);
+        const founderField = page.locator('fieldset[data-photo="founder"]');
+        const founderOriginal = await page.locator('#ny-founder-original-id').inputValue();
+        const founderOriginalUrl = await page.locator('#ny-founder').inputValue();
+        const founderName = await page.locator('#ny-founder-name').inputValue();
+        const founderParagraph = await page.locator('#ny-founder-paragraph-0').inputValue();
+        const originalPortraitHash = createHash('sha256').update(await (await page.request.get(founderOriginalUrl)).body()).digest('hex');
+        assert.equal(originalPortraitHash, '74eaad72461c4acd1189c75b65b70925ee20edb6abaaad1425f178a017b786f5');
+        const proof = await browser.newPage({ viewport: { width: 1440, height: 1000 }, javaScriptEnabled: false });
+        await proof.route('**/*', async route => {
+            const url = new URL(route.request().url());
+            if (url.origin === 'https://newyear.nkolinka.ru' && url.pathname.startsWith('/wp-content/mu-plugins/linka-newyear/')) {
+                const response = await route.fetch({ url: 'http://127.0.0.1:8080' + url.pathname + url.search });
+                return route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': '*' } });
+            }
+            if (['http:', 'https:'].includes(url.protocol) && url.origin !== 'http://127.0.0.1:8080') {
+                external.push(url.href);
+                return route.abort();
+            }
+            return route.continue();
+        });
+        async function founderProof(variant) {
+            await proof.goto('http://127.0.0.1:8080/newyear/');
+            await proof.evaluate(() => document.fonts.ready);
+            for (const width of [1440, 390, 360, 768]) {
+                await proof.setViewportSize({ width, height: 1000 });
+                const appeal = proof.locator('#founder-appeal');
+                await appeal.scrollIntoViewIfNeeded();
+                if (variant === 'with-photo') await appeal.locator('img').evaluate(image => image.decode());
+                assert.equal(await appeal.locator('img').count(), variant === 'with-photo' ? 1 : 0);
+                assert.equal(await appeal.locator('.founder-paragraphs p').count(), 4);
+                assert.ok(await proof.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                if (width === 1440 || width === 390) await appeal.screenshot({ path: '/tmp/newyear-editor-founder-' + variant + '-' + width + '.png' });
+            }
+        }
+        await founderProof('with-photo');
+        await founderField.locator('[data-photo-action="crop"]').click();
+        const founderCrop = page.locator('.media-modal:visible .media-button-insert');
+        await founderCrop.waitFor();
+        const founderHandle = page.locator('.media-modal:visible .imgareaselect-handle').last();
+        await founderHandle.waitFor();
+        const founderBox = await founderHandle.boundingBox();
+        await page.mouse.move(founderBox.x + founderBox.width / 2, founderBox.y + founderBox.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(founderBox.x - 30, founderBox.y - 30, { steps: 5 });
+        await page.mouse.up();
+        await founderCrop.click();
+        await page.waitForFunction(id => document.getElementById('ny-founder-id').value !== id, founderOriginal);
+        assert.equal(await page.locator('#ny-founder-original-id').inputValue(), founderOriginal);
+        assert.ok((await preview.locator('#founder-appeal .founder-credit').textContent()).includes('CC BY-SA 4.0'));
+        await page.locator('#ny-founder-name').fill('Несохранённое имя');
+        await founderField.locator('[data-photo-action="remove"]').click();
+        assert.equal(await preview.locator('#founder-appeal figure').count(), 0);
+        await Promise.all([page.waitForNavigation(), page.locator('#ny-save-photos').click()]);
+        assert.equal(await page.locator('#ny-founder-name').inputValue(), founderName);
+        assert.equal(await page.locator('#ny-founder-id').inputValue(), '0');
+        await founderProof('without-photo');
+        await proof.close();
+        await founderField.locator('[data-photo-action="restore"]').click();
+        await page.waitForFunction(id => document.getElementById('ny-founder-id').value === id, founderOriginal);
+        await page.locator('#ny-founder-name').fill('Иван CI');
+        await page.locator('#ny-founder-paragraph-0').fill('Тестовый абзац <script>alert(1)</script>');
+        assert.equal(await preview.locator('#founder-appeal script').count(), 0);
+        await page.locator('#ny-founder-visible').uncheck();
+        assert.equal(await preview.locator('#founder-appeal').count(), 0);
+        await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
+        assert.equal(await page.locator('#ny-founder-name').inputValue(), 'Иван CI');
+        assert.equal(await preview.locator('#founder-appeal').count(), 0);
+        assert.ok(!(await page.locator('#ny-founder-paragraph-0').inputValue()).includes('<script>'));
+        await page.locator('#ny-founder-name').fill(founderName);
+        await page.locator('#ny-founder-paragraph-0').fill(founderParagraph);
+        await page.locator('#ny-founder-visible').check();
+        await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
+        assert.equal(await preview.locator('#founder-appeal img[data-photo="founder"]').count(), 1);
+        assert.equal(createHash('sha256').update(await (await page.request.get(founderOriginalUrl)).body()).digest('hex'), originalPortraitHash);
         await page.locator('#ny-photo-editor').screenshot({ path: '/tmp/newyear-editor-desktop.png' });
         await page.setViewportSize({ width: 390, height: 844 });
         await page.locator('#ny-photo-editor').screenshot({ path: '/tmp/newyear-editor-mobile.png' });

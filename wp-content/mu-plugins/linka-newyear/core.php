@@ -10,7 +10,91 @@ function linka_newyear_settings(): array
         'hero' => '', 'people' => '', 'screen' => '',
         'hero_scale' => 1, 'hero_x' => 50, 'hero_y' => 0,
         'copy' => [], 'supporters' => '', 'partners' => [], 'socials' => [], 'amounts' => [500, 1000, 2000, 3000, 5000],
-    ], (array) get_option('linka_newyear_settings', []));
+    ], linka_newyear_founder_defaults(), (array) get_option('linka_newyear_settings', []));
+}
+
+function linka_newyear_founder_defaults(): array
+{
+    return [
+        'founder_visible' => false, 'founder_name' => 'Иван Бакаидов',
+        'founder_role' => 'Основатель АНО «Линка», программист с ДЦП',
+        'founder_paragraphs' => [
+            'Когда я начинал разрабатывать программы, мне хотелось решить проблему, с которой я сам сталкиваюсь каждый день. Сегодня этими программами пользуются тысячи людей, и для меня это огромная радость.',
+            'Мне очень хочется, чтобы технологии оставались доступными для всех, кто в них нуждается, независимо от жизненных обстоятельств и финансовых возможностей.',
+            'В преддверии Нового года хочу поблагодарить каждого, кто верит в наше дело и помогает нам двигаться вперёд.',
+            'Пусть наступающий год принесёт вам много хорошего!',
+        ],
+        'founder' => '', 'founder_id' => 0, 'founder_original_id' => 0,
+        'founder_alt' => 'Портрет Ивана Бакаидова', 'founder_scale' => 1, 'founder_x' => 50, 'founder_y' => 50,
+    ];
+}
+
+function linka_newyear_founder_input(array $input, array $current): ?array
+{
+    $keys = array_flip(['founder_visible', 'founder_name', 'founder_role', 'founder_paragraphs']);
+    if (!isset($input['founder_present'])) {
+        return array_intersect_key($current, $keys);
+    }
+    $visible = $input['founder_visible'] ?? '0';
+    if (!in_array($visible, ['0', '1', 0, 1, false, true], true)) {
+        return null;
+    }
+    $result = ['founder_visible' => (bool) $visible];
+    foreach (['founder_name' => 160, 'founder_role' => 240] as $key => $limit) {
+        $value = $input[$key] ?? '';
+        if (!is_string($value) || mb_strlen($value) > $limit) {
+            return null;
+        }
+        $result[$key] = sanitize_text_field($value);
+        if ($result['founder_visible'] && $result[$key] === '') {
+            return null;
+        }
+    }
+    $paragraphs = $input['founder_paragraphs'] ?? [];
+    if (!is_array($paragraphs) || count($paragraphs) !== 4) {
+        return null;
+    }
+    $result['founder_paragraphs'] = [];
+    foreach ($paragraphs as $value) {
+        if (!is_string($value) || mb_strlen($value) > 2000) {
+            return null;
+        }
+        $text = sanitize_textarea_field($value);
+        if ($result['founder_visible'] && $text === '') {
+            return null;
+        }
+        $result['founder_paragraphs'][] = $text;
+    }
+    return $result;
+}
+
+function linka_newyear_founder_credit(array $settings): string
+{
+    $id = (int) (($settings['founder_original_id'] ?? 0) ?: ($settings['founder_id'] ?? 0));
+    return $id ? wp_kses_post(wp_get_attachment_caption($id) ?: '') : '';
+}
+
+function linka_newyear_founder_html(array $settings): string
+{
+    if (empty($settings['founder_visible'])) {
+        return '';
+    }
+    $photo = linka_newyear_photo_url($settings, 'founder');
+    $html = '<aside id="founder-appeal" class="founder-appeal' . ($photo ? ' has-photo' : '') . '" aria-label="Обращение основателя">';
+    if ($photo) {
+        $html .= '<figure><div class="founder-portrait"><img data-photo="founder" src="' . esc_url($photo) . '" alt="' . esc_attr($settings['founder_alt'] ?: $settings['founder_name']) . '" width="1000" height="1500" loading="lazy" style="' . esc_attr(linka_newyear_photo_style($settings, 'founder')) . '"></div>';
+        $credit = linka_newyear_founder_credit($settings);
+        if ($credit !== '') {
+            $html .= '<figcaption class="founder-credit">' . $credit . '</figcaption>';
+        }
+        $html .= '</figure>';
+    }
+    $html .= '<div class="founder-copy"><div class="founder-paragraphs">';
+    foreach ($settings['founder_paragraphs'] as $paragraph) {
+        $html .= '<p>' . esc_html($paragraph) . '</p>';
+    }
+    return $html . '</div><p class="founder-signature"><strong>' . esc_html($settings['founder_name'])
+        . '</strong><span>' . esc_html($settings['founder_role']) . '</span></p></div></aside>';
 }
 
 function linka_newyear_progress(array $settings): ?array
@@ -159,13 +243,13 @@ function linka_newyear_links_html(array $rows, string $kind): string
 function linka_newyear_photo_url(array $settings, string $photo, string $asset_url = ''): string
 {
     $files = ['hero' => 'hero.webp?v=20261208-nina', 'people' => 'tech-people.webp', 'screen' => 'tech-screen.webp'];
-    return !empty($settings[$photo]) ? $settings[$photo] : ($asset_url ?: linka_newyear_assets() . '/assets') . '/' . $files[$photo];
+    return !empty($settings[$photo]) ? $settings[$photo] : ($photo === 'founder' ? '' : ($asset_url ?: linka_newyear_assets() . '/assets') . '/' . $files[$photo]);
 }
 
 function linka_newyear_photo_input(array $input, array $current): ?array
 {
     $photos = [];
-    foreach (['hero', 'people', 'screen'] as $name) {
+    foreach (['hero', 'people', 'screen', 'founder'] as $name) {
         $url = $input[$name] ?? $current[$name] ?? '';
         if (!is_string($url)) {
             return null;
@@ -183,11 +267,18 @@ function linka_newyear_photo_input(array $input, array $current): ?array
             if (!$url || !in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
                 return null;
             }
-        } elseif ($url !== ($current[$name] ?? '')) {
+        } elseif ($url !== ($current[$name] ?? '') && !($name === 'founder' && $url === '')) {
             // Legacy URLs may stay, but new pictures must come from the media library.
             return null;
         }
         $photos[$name] = esc_url_raw($url);
+        if ($name === 'founder') {
+            $alt = $input['founder_alt'] ?? $current['founder_alt'] ?? '';
+            if (!is_string($alt) || mb_strlen($alt) > 200) {
+                return null;
+            }
+            $photos['founder_alt'] = sanitize_text_field($alt);
+        }
         foreach (['scale', 'x', 'y'] as $key) {
             $value = $input[$name . '_' . $key] ?? $current[$name . '_' . $key] ?? ($key === 'scale' ? 1 : 50);
             $value = filter_var($value, $key === 'scale' ? FILTER_VALIDATE_FLOAT : FILTER_VALIDATE_INT);
@@ -341,7 +432,7 @@ function linka_newyear_html(bool $preview = false): string
         $document = new DOMDocument();
         $previous = libxml_use_internal_errors(true);
         $document->loadHTML('<?xml encoding="UTF-8">' . $html);
-        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials"])]') as $node) {
+        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal"])]') as $node) {
             $key = linka_newyear_copy_key($node);
             $value = $settings['copy'][$key] ?? $settings['copy'][hash('sha256', trim($node->nodeValue))] ?? '';
             if ($value !== '') {
