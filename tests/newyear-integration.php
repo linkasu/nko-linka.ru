@@ -16,15 +16,67 @@ ny_check(linka_newyear_install(), 'Additive schema installation failed.');
 ny_check(linka_newyear_install(), 'Installation must be idempotent.');
 $wpdb->query('START TRANSACTION');
 $subscription = linka_nko_insert_subscription(1000, 'Synthetic', 'newyear@example.test');
-$first = linka_nko_insert_payment(1000, 'Synthetic', 'newyear@example.test', 'monthly', $subscription);
+$acceptance = [
+    'offer_version' => '2026-12-04',
+    'offer_accepted_at' => '2026-12-04 01:02:03',
+    'consent_at' => '2026-12-04 01:02:04',
+    'consent_version' => 'synthetic-old-consent',
+    'privacy_version' => 'synthetic-old-privacy',
+    'consent_subject_hash' => hash('sha256', 'synthetic-old-subject'),
+];
+$first = linka_nko_insert_payment(1000, 'Synthetic', 'newyear@example.test', 'monthly', $subscription, 'Original message', array_merge($acceptance, [
+    'status' => 'succeeded', 'created_at' => '2026-12-04 01:02:05',
+]));
 ny_check($first !== null && linka_newyear_attribute($first, $subscription, ['newyear_source' => '1', 'utm_source' => 'ci']), 'Initial payment must save its attribution.');
 $wpdb->query('COMMIT');
 update_option('linka_newyear_settings', ['seasonal' => false], false);
-$next = linka_nko_insert_payment(1000, 'Synthetic', 'newyear@example.test', 'monthly', $subscription);
+$tables = linka_nko_donation_tables();
+ny_check($wpdb->update($tables['subscriptions'], [
+    'status' => 'active', 'next_charge_at' => '2026-12-05 01:02:03', 'last_payment_id' => $first,
+], ['id' => $subscription]) === 1, 'Synthetic subscription must become due.');
+$original = linka_nko_get_payment_by_id($first);
+$before_charge = linka_nko_utc_now();
+$claim = linka_nko_prepare_subscription_charge(linka_nko_get_subscription_by_id($subscription));
+ny_check($claim !== null, 'Due subscription must prepare an actual recurring charge.');
+$next = (int) $claim['payment']->id;
+foreach ($acceptance as $field => $value) {
+    ny_check($claim['payment']->$field === $value, 'Recurring charge must inherit original ' . $field . '.');
+}
+ny_check($next !== $first && $claim['payment']->amount_value === $original->amount_value
+    && $claim['payment']->created_at >= $before_charge && $claim['payment']->created_at <= linka_nko_utc_now()
+    && $claim['payment']->status === 'pending' && $claim['payment']->donation_message === null,
+    'Recurring charge must keep its own identity, creation time, status and empty message without changing the amount.');
+ny_check(linka_nko_get_payment_by_id($first) == $original, 'Preparing a recurring charge must not rewrite the original payment.');
 ny_check(linka_newyear_attribution($next)->source === 'newyear-2026', 'Later recurring charge must retain original source.');
 $new = linka_nko_insert_payment(1000, 'Synthetic', 'newyear@example.test', 'one_time', null);
+ny_check(LINKA_NKO_DONATION_OFFER_VERSION === '2026-12-10'
+    && linka_nko_get_payment_by_id($new)->offer_version === '2026-12-10', 'New donations must record the current offer.');
 ny_check(linka_newyear_attribute($new, null, ['newyear_source' => '1']), 'Evergreen insert failed.');
 ny_check(linka_newyear_attribution($new)->source === 'evergreen', 'New payment must use new season.');
+$orphan = linka_nko_insert_subscription(1000, 'Synthetic', 'orphan@example.test');
+ny_check($orphan !== null && $wpdb->update($tables['subscriptions'], [
+    'status' => 'active', 'next_charge_at' => '2026-12-05 01:02:03',
+], ['id' => $orphan]) === 1, 'Synthetic subscription without an originating payment must become due.');
+$orphan_before = linka_nko_get_subscription_by_id($orphan);
+$payments_before = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$tables['payments']}");
+ny_check(linka_nko_prepare_subscription_charge($orphan_before) === null, 'Missing originating payment must reject the charge.');
+ny_check(linka_nko_get_subscription_by_id($orphan) == $orphan_before
+    && (int) $wpdb->get_var("SELECT COUNT(*) FROM {$tables['payments']}") === $payments_before,
+    'Missing originating payment must roll back the claim and leave no new payment.');
+$legacy_acceptance = array_fill_keys(array_keys($acceptance), null);
+$legacy_first = linka_nko_insert_payment(1000, 'Synthetic', 'orphan@example.test', 'monthly', $orphan, '', $legacy_acceptance);
+ny_check($legacy_first !== null, 'Synthetic legacy originating payment must be inserted.');
+$legacy_original = linka_nko_get_payment_by_id($legacy_first);
+$legacy_claim = linka_nko_prepare_subscription_charge($orphan_before);
+ny_check($legacy_claim !== null, 'Legacy originating payment with null evidence must remain chargeable.');
+foreach ($legacy_acceptance as $field => $value) {
+    ny_check($legacy_claim['payment']->$field === $value, 'Recurring charge must not invent legacy ' . $field . '.');
+}
+ny_check(linka_nko_get_payment_by_id($legacy_first) == $legacy_original, 'Preparing a legacy charge must not stamp fresh evidence on its origin.');
+ny_check(LINKA_NKO_DONATION_NONCE_ACTION === 'linka_nko_create_donation:2026-12-10'
+    && wp_verify_nonce(wp_create_nonce(LINKA_NKO_DONATION_NONCE_ACTION), LINKA_NKO_DONATION_NONCE_ACTION) !== false
+    && wp_verify_nonce(wp_create_nonce('linka_nko_create_donation:2026-12-04'), LINKA_NKO_DONATION_NONCE_ACTION) === false,
+    'General donation nonce must accept the current offer and reject the previous offer.');
 $old = linka_nko_insert_payment(1000, 'Synthetic', 'legacy@example.test', 'one_time', null);
 ny_check(linka_newyear_attribution($old) === null, 'Existing general payment must remain untagged.');
 $html = linka_newyear_html();

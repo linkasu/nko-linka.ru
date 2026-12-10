@@ -16,7 +16,7 @@ const LINKA_NKO_DONATION_MESSAGE_MAX_LENGTH = 500;
 const LINKA_NKO_DONATION_MESSAGE_CONSENT_VERSION = 'donation-message-2026-10-08';
 const LINKA_NKO_PRIVACY_VERSION = 'order-5-2026-08-19';
 const LINKA_NKO_DONATION_CONSENT_VERSION = 'tracker-29-2026-08-24';
-const LINKA_NKO_DONATION_OFFER_VERSION = '2026-12-04';
+const LINKA_NKO_DONATION_OFFER_VERSION = '2026-12-10';
 const LINKA_NKO_DONATION_NONCE_ACTION = 'linka_nko_create_donation:' . LINKA_NKO_DONATION_OFFER_VERSION;
 const LINKA_NKO_DONATION_FREQUENCY_ONE_TIME = 'one_time';
 const LINKA_NKO_DONATION_FREQUENCY_MONTHLY = 'monthly';
@@ -2568,12 +2568,23 @@ function linka_nko_prepare_subscription_charge(object $subscription, ?string $cu
         return null;
     }
 
+    $acceptance = $wpdb->get_row($wpdb->prepare(
+        "SELECT offer_version, offer_accepted_at, consent_at, consent_version, privacy_version, consent_subject_hash FROM {$tables['payments']} WHERE subscription_id = %d ORDER BY id ASC LIMIT 1",
+        $subscription_id
+    ), ARRAY_A);
+    if ($wpdb->last_error !== '' || !is_array($acceptance)) {
+        $wpdb->query('ROLLBACK');
+        return null;
+    }
+
     $payment_id = linka_nko_insert_payment(
         (int) $subscription->amount_value,
         (string) $subscription->donor_name,
         (string) $subscription->donor_email,
         LINKA_NKO_DONATION_FREQUENCY_MONTHLY,
-        $subscription_id
+        $subscription_id,
+        '',
+        $acceptance
     );
     if ($payment_id === null) {
         $wpdb->query('ROLLBACK');

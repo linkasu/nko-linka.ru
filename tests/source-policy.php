@@ -11,6 +11,12 @@ $donations = file_get_contents($root . '/wp-content/mu-plugins/linka-nko-donatio
 if (!is_string($donations)) {
     source_policy_fail('Could not read donation source');
 }
+$offer = file_get_contents($root . '/content/pages/donation-offer.md');
+if (!is_string($offer)
+    || !preg_match("/const LINKA_NKO_DONATION_OFFER_VERSION = '([^']+)';/", $donations, $offer_version)
+    || !str_contains($offer, 'Идентификатор редакции: `' . $offer_version[1] . '`')) {
+    source_policy_fail('Published offer source and general acceptance version differ');
+}
 
 foreach (['admin_post_nopriv_linka_nko_run_recurring_donations', 'admin_post_linka_nko_run_recurring_donations', 'LINKA_NKO_RECURRING_TOKEN'] as $legacy_marker) {
     if (str_contains($donations, $legacy_marker)) {
