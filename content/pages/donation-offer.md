@@ -1,6 +1,6 @@
 # ПУБЛИЧНАЯ ОФЕРТА
 
-<section class="donation-offer-text" aria-label="Текст оферты">
+<section class="donation-offer-text">
 <p>о заключении договора пожертвования</p>
 <p>редакция от 01 декабря 2026 г</p>
 <p>г. Санкт-Петербург.</p>
