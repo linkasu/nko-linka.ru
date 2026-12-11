@@ -555,11 +555,17 @@ function linka_nko_run_internal_donation_sync_path(): void
         wp_send_json(['ok' => false, 'error' => 'method not allowed'], 405);
     }
 
-    $campaign_scope = linka_nko_scalar_string($_GET['scope'] ?? $_POST['scope'] ?? '') === 'campaigns';
-    $sync = $campaign_scope
-        ? linka_nko_campaign_reconcile()
-        : linka_nko_sync_successful_payments_from_yookassa();
-    $outbox = $campaign_scope ? [] : linka_nko_drain_fundraising_outbox();
+    $scope = linka_nko_scalar_string($_GET['scope'] ?? $_POST['scope'] ?? '');
+    if ($scope === 'newyear') {
+        $sync = function_exists('linka_newyear_reconcile')
+            ? linka_newyear_reconcile()
+            : new WP_Error('newyear_unavailable', 'Newyear reconciliation unavailable.');
+    } else {
+        $sync = $scope === 'campaigns'
+            ? linka_nko_campaign_reconcile()
+            : linka_nko_sync_successful_payments_from_yookassa();
+    }
+    $outbox = in_array($scope, ['campaigns', 'newyear'], true) ? [] : linka_nko_drain_fundraising_outbox();
     if (is_wp_error($sync)) {
         wp_send_json(['ok' => false, 'payments_synced' => false, 'fundraising_outbox' => $outbox], 502);
     }
@@ -812,7 +818,13 @@ function linka_nko_submit_recurring_payment(object $subscription, object $paymen
         $wpdb->query('ROLLBACK');
         return false;
     }
-    $wpdb->query('COMMIT');
+    if ($wpdb->query('COMMIT') === false) {
+        $wpdb->query('ROLLBACK');
+        return false;
+    }
+    if (function_exists('linka_newyear_capture_financials') && !linka_newyear_capture_financials($body)) {
+        error_log('Newyear financial snapshot requires reconciliation.');
+    }
     return true;
 }
 
@@ -1722,6 +1734,9 @@ function linka_nko_sync_verified_payment_from_yookassa(array $payment, ?int $fal
         return false;
     }
 
+    if (function_exists('linka_newyear_capture_financials') && !linka_newyear_capture_financials($payment)) {
+        error_log('Newyear financial snapshot requires reconciliation.');
+    }
     return linka_nko_finalize_payment_sync($post_sync);
 }
 

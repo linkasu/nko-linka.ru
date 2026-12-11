@@ -53,13 +53,20 @@ function disabled($a) { if ($a) { echo ' disabled'; } }
 function wp_nonce_field(...$args) { echo '<input type="hidden" name="preview" value="read-only">'; }
 function wp_unslash($value) { return $value; }
 function sanitize_key($value) { return (string) $value; }
+function linka_newyear_totals(): array {
+    return ['collected_kopeks' => '96500', 'pending_income' => true, 'checked_at' => '2026-12-11 00:00:00'];
+}
 require $root . '/wp-content/mu-plugins/linka-newyear/core.php';
 require $root . '/wp-content/mu-plugins/linka-nko-donations.php';
 // Synthetic render-only values. The preview rejects every POST before loading this code.
 putenv('YOOKASSA_SHOP_ID=preview');
 putenv('YOOKASSA_SECRET_KEY=not-a-real-key');
 putenv('YOOKASSA_RECURRING_ENABLED=true');
-if ($path === '/newyear-event/') {
+if ($path === '/newyear-progress/') {
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store');
+    echo json_encode(linka_newyear_public_progress());
+} elseif ($path === '/newyear-event/') {
     http_response_code(204);
 } elseif ($path === '/newyear-form/') {
     linka_newyear_document_start('Предпросмотр формы LINKa');

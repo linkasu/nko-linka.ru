@@ -75,8 +75,14 @@ function linka_newyear_admin(): void
     linka_newyear_photo_editor($settings);
     echo '<h2>Сезон и подтверждённый итог</h2><p><label><input type="checkbox" name="seasonal" value="1" ' . checked((bool) $settings['seasonal'], true, false) . '> Новогодние тексты и декор</label></p>';
     echo '<p>После отключения новые платежи относятся к постоянному сбору. Старые подписки остаются в новогодней кампании. Публичный итог всегда относится к новогодней кампании.</p>';
-    echo '<p><label>Подтверждённое поступление, ₽ <input name="total" type="number" min="0" max="999999999" step="1" value="' . esc_attr($settings['total']) . '"></label> <label>Дата сверки <input name="total_date" type="date" max="' . esc_attr(gmdate('Y-m-d')) . '" value="' . esc_attr($settings['total_date']) . '"></label></p>';
-    echo '<p>Оставьте сумму пустой, чтобы её не показывать. Включайте только поступившие после комиссии средства, вычитая подтверждённые возвраты. Переводы по реквизитам — только по выписке с подтверждённой принадлежностью кампании. Сумма не обновляется автоматически.</p>';
+    $progress = linka_newyear_public_progress();
+    echo '<p>Чистое поступление: <strong>' . ($progress ? esc_html(linka_newyear_money($progress['collected_kopeks'])) : 'Сумма временно недоступна') . '</strong></p>';
+    echo '<p>Автоматический итог новогодних онлайн-платежей после комиссии и подтверждённых возвратов. Неизвестная комиссия не учитывается; ручная сумма не прибавляется. Цель не закрывает форму автоматически.</p>';
+    if (!empty($progress['pending_income'])) {
+        echo '<p>Есть подтверждённые пожертвования, ожидающие расчёта комиссии</p>';
+    }
+    echo '<input name="total" type="hidden" value="' . esc_attr($settings['total']) . '"><input name="total_date" type="hidden" value="' . esc_attr($settings['total_date']) . '">';
+    echo '<p>Историческая ручная сумма: ' . esc_html($settings['total'] === '' ? 'не задана' : $settings['total'] . ' ₽') . '; дата: ' . esc_html($settings['total_date']) . '. Сохранены для истории, не используются в публичном итоге.</p>';
     echo '<p><label>Цель для шкалы, ₽ <input name="goal" type="number" min="1" max="999999999" step="1" value="' . esc_attr($settings['goal']) . '"></label> Оставьте пустой, чтобы убрать шкалу и цель.</p>';
     echo '<p><label>Предложенные суммы через запятую <input class="large-text" style="max-width:600px" name="amounts" value="' . esc_attr(implode(', ', $settings['amounts'])) . '"></label></p>';
     linka_newyear_links_editor($settings);
@@ -90,7 +96,7 @@ function linka_newyear_admin(): void
     $saved_copy = $settings['copy'];
     // Enumerate original text nodes so IDs survive edits and seasonal switching.
     $settings['copy'] = [];
-    $settings['progress'] = linka_newyear_progress($settings);
+    $settings['progress'] = $progress;
     $asset_url = linka_newyear_assets() . '/assets';
     $base_url = 'https://newyear.nkolinka.ru';
     $form_url = home_url('/newyear-form/');
@@ -98,7 +104,7 @@ function linka_newyear_admin(): void
     require __DIR__ . '/landing.php';
     $document->loadHTML('<?xml encoding="UTF-8">' . ob_get_clean());
     $seen = [];
-    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal"])]') as $node) {
+    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal" or @id="donation-progress"])]') as $node) {
         $text = trim($node->nodeValue);
         if (mb_strlen($text) < 2 || is_numeric(str_replace(' ', '', $text))) {
             continue;

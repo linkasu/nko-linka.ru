@@ -8,6 +8,7 @@ if (!defined('ABSPATH')) {
 }
 
 require_once __DIR__ . '/linka-newyear/core.php';
+require_once __DIR__ . '/linka-newyear/totals.php';
 require_once __DIR__ . '/linka-newyear/admin.php';
 
 add_action('template_redirect', 'linka_newyear_route', 0);

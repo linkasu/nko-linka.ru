@@ -149,7 +149,8 @@ body[data-seasonal="true"] .results-strip:after{content:"";position:absolute;rig
 .donate h2{font-size:clamp(20px,2vw,25px);margin-bottom:5px}
 .donate-intro{font-size:11.5px;line-height:1.17;max-width:310px;margin:auto}
 .donation-progress{margin-top:10px}
-.donation-progress>p:first-child{display:flex;justify-content:space-between;gap:8px;font-size:11px;text-align:left}
+.donation-progress>p:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11px;text-align:left}
+.donation-progress [hidden]{display:none!important}
 .donation-progress>p:first-child strong{white-space:nowrap}
 .progress-track{height:15px;border-radius:20px;background:#ded4c3;overflow:hidden;margin-top:4px}
 .progress-track>span{display:block;height:100%;min-width:0;max-width:100%;overflow:hidden;border-radius:inherit;background:linear-gradient(90deg,#ad4c58,#8c303c);color:white;text-align:center;font-size:9px;line-height:15px}

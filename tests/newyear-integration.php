@@ -82,6 +82,7 @@ $old = linka_nko_insert_payment(1000, 'Synthetic', 'legacy@example.test', 'one_t
 ny_check(linka_newyear_attribution($old) === null, 'Existing general payment must remain untagged.');
 $html = linka_newyear_html();
 ny_check(!str_contains($html, 'donation-total'), 'Unverified total must be absent.');
+ny_check(str_contains($html, 'data-newyear-progress') && str_contains($html, 'Есть подтверждённые пожертвования, ожидающие расчёта комиссии'), 'Unknown income must leave a live counter and pending explanation.');
 ny_check(!str_contains($html, '838'), 'Unconfirmed third statistic must be absent.');
 $document = new DOMDocument();
 @$document->loadHTML('<?xml encoding="UTF-8">' . $html);
@@ -149,15 +150,37 @@ foreach ([100, 2000, 300000] as $amount) {
     ny_check(linka_nko_get_donation_amount(['donation_amount' => 'custom', 'custom_amount' => (string) $amount]) === $amount, 'Valid amount rejected.');
 }
 update_option('linka_newyear_settings', ['seasonal' => true, 'total' => '320000', 'goal' => '1500000', 'total_date' => '2026-12-08'], false);
+$financial_before = array_intersect_key((array) linka_nko_get_payment_by_id($first), array_flip([
+    'campaign_income_kopeks', 'campaign_refunded_kopeks', 'campaign_test', 'campaign_reconciled_at',
+]));
+ny_check($wpdb->update($tables['payments'], [
+    'campaign_income_kopeks' => 96500, 'campaign_refunded_kopeks' => 0,
+    'campaign_test' => 0, 'campaign_reconciled_at' => '2026-12-11 00:00:00',
+], ['id' => $first]) === 1, 'Synthetic verified NET must fit the original 1000 ruble payment.');
 $html = linka_newyear_html();
-ny_check(str_contains($html, 'aria-valuenow="21"') && str_contains($html, '320 000') && str_contains($html, '1 500 000'), 'Confirmed goal and net total must render as 21 percent.');
+ny_check(str_contains($html, 'aria-valuenow="0"') && str_contains($html, '965,00 ₽') && str_contains($html, '1 500 000,00 ₽')
+    && !str_contains($html, '320 000'), 'SSR must use exact verified NET, never historical manual total.');
 ny_check(str_contains($html, 'Поступило на счёт:') && str_contains($html, 'За вычетом комиссии и подтверждённых возвратов.'), 'The confirmed net figure must not be presented as gross donations.');
+@$document->loadHTML('<?xml encoding="UTF-8">' . $html);
+$net_node = (new DOMXPath($document))->query('//*[@data-newyear-collected]/text()')->item(0);
+$net_settings = get_option('linka_newyear_settings');
+$net_settings['copy'] = [
+    linka_newyear_copy_key($net_node) => '999 999 999 ₽',
+    hash('sha256', 'За вычетом комиссии и подтверждённых возвратов. Обновляется автоматически.') => 'Not NET',
+];
+update_option('linka_newyear_settings', $net_settings, false);
+ny_check(!str_contains(linka_newyear_html(), '999 999 999 ₽') && !str_contains(linka_newyear_html(), 'Not NET'), 'Neither current copy keys nor legacy text hashes may overwrite financial subtree.');
 update_option('linka_newyear_settings', ['seasonal' => true, 'total' => '320000', 'goal' => '', 'total_date' => '2026-12-08'], false);
 $html = linka_newyear_html();
-ny_check(!str_contains($html, 'role="progressbar"') && str_contains($html, '320 000'), 'Removing the goal must retain a verified total without a progress bar.');
+@$document->loadHTML('<?xml encoding="UTF-8">' . $html);
+ny_check((new DOMXPath($document))->query('//*[@data-newyear-track and @hidden]')->length === 1
+    && str_contains($html, '965,00 ₽'), 'Removing the goal must retain NET and hide the progress bar.');
 update_option('linka_newyear_settings', ['seasonal' => false, 'total' => '320000', 'goal' => '1500000', 'total_date' => '2026-12-08'], false);
 $html = linka_newyear_html();
-ny_check(!str_contains($html, 'role="progressbar"') && str_contains($html, 'Новогодняя кампания: поступило на'), 'Evergreen mode must keep the historical total separate.');
+ny_check(str_contains($html, '965,00 ₽') && str_contains($html, 'Новогодняя кампания: поступило на')
+    && !str_contains($html, '320 000'), 'Evergreen mode must keep automatic New Year NET separate from new evergreen payments.');
+@$document->loadHTML('<?xml encoding="UTF-8">' . $html);
+ny_check((new DOMXPath($document))->query('//*[@data-newyear-track and @hidden]')->length === 1, 'Evergreen mode must retain its amount-only presentation.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);
 $_SERVER['REQUEST_METHOD'] = 'GET';
 wp_set_current_user(get_user_by('login', 'campaign_admin')->ID);
@@ -167,6 +190,8 @@ linka_newyear_admin();
 $admin = ob_get_clean();
 ny_check($wpdb->last_error === '' && str_contains($admin, 'newyear-2026') && str_contains($admin, 'evergreen'), 'Admin accounting must show historical and current sources.');
 ny_check(str_contains($admin, '>сказать</textarea>') && str_contains($admin, '>что</textarea>'), 'Every word of the heading must be editable, including short text nodes.');
+ny_check(!preg_match('/<textarea[^>]*>[^<]*(?:965,00|Поступило на счёт|расчёта комиссии|Обновляется автоматически)/u', $admin), 'Financial subtree must not enter the copy editor.');
+ny_check(str_contains($admin, 'name="total" type="hidden"') && str_contains($admin, 'Автоматический итог'), 'Admin must retain manual history hidden and expose automatic NET read-only.');
 foreach (['screen', 'screen_scale', 'screen_x', 'screen_y'] as $field) {
     ny_check(str_contains($admin, 'name="' . $field . '"'), 'The screen photo must retain native media and framing controls.');
 }
@@ -230,7 +255,8 @@ ny_check($lx->query('//*[@id="socials"]//a[@rel="noopener noreferrer"]')->length
 update_option('linka_newyear_settings', ['partners' => [['name' => 'Draft', 'visible' => false]], 'socials' => [['name' => 'Draft', 'visible' => false]]], false);
 ny_check(!str_contains(linka_newyear_html(), 'id="supporters"') && !str_contains(linka_newyear_html(), 'id="socials"'), 'All hidden records must hide both complete sections.');
 update_option('linka_newyear_settings', ['seasonal' => true, 'total' => '0', 'goal' => '1500000', 'total_date' => '2026-12-09'], false);
-ny_check(str_contains(linka_newyear_html(), 'aria-valuenow="0"') && str_contains(linka_newyear_html(), '<strong>0 ₽</strong>'), 'A zero manual total must display as zero, not disappear.');
+ny_check(str_contains(linka_newyear_html(), '965,00 ₽'), 'A historical manual zero must not replace verified NET.');
+ny_check($wpdb->update($tables['payments'], $financial_before, ['id' => $first]) === 1, 'Financial fixtures must be restored before later editor checks.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);
 $final = new DOMDocument();
 @$final->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());

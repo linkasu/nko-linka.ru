@@ -89,7 +89,7 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         const cropped = await page.locator('#ny-hero-id').inputValue();
         assert.notEqual(cropped, source);
         assert.equal(await page.locator('#ny-hero-original-id').inputValue(), source);
-        await page.locator('[name="total"]').fill('999');
+        await page.locator('[name="total"]').evaluate(input => { input.value = '999'; });
         await Promise.all([page.waitForNavigation(), page.locator('#ny-save-photos').click()]);
         assert.equal(await page.locator('#ny-hero-id').inputValue(), cropped);
         assert.equal((await (await page.request.get('http://127.0.0.1:8080/newyear/')).text()).includes(uploaded), true);
@@ -231,9 +231,9 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         await socialGroup.locator('[data-link-action="preview"]').click();
         await preview.locator('#socials a').click();
         await preview.locator('#socials').waitFor();
-        await page.locator('[name="total"]').fill('0');
+        await page.locator('[name="total"]').evaluate(input => { input.value = '0'; });
         await page.locator('[name="goal"]').fill('1500000');
-        await page.locator('[name="total_date"]').fill('2026-12-09');
+        await page.locator('[name="total_date"]').evaluate(input => { input.value = '2026-12-09'; });
         await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
         let publicHtml = await (await page.request.get('http://127.0.0.1:8080/newyear/')).text();
         const published = await page.evaluate(html => {
@@ -260,6 +260,74 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         await page.locator('#ny_supporters').fill('');
         await Promise.all([page.waitForNavigation(), page.locator('#submit').click()]);
         assert.equal(await preview.locator('#supporters, #socials').count(), 0);
+        const progressResponse = await page.request.get('http://127.0.0.1:8080/newyear-progress/');
+        assert.equal(progressResponse.status(), 200);
+        assert.equal(progressResponse.headers()['cache-control'], 'no-store');
+        const progressJson = await progressResponse.json();
+        assert.deepEqual(Object.keys(progressJson).sort(), ['checked_at', 'collected_kopeks', 'goal_kopeks', 'pending_income', 'percent'].sort());
+        assert.equal(progressJson.collected_kopeks, '0');
+        assert.equal((await page.request.post('http://127.0.0.1:8080/newyear-progress/')).status(), 405);
+        assert.equal((await page.request.head('http://127.0.0.1:8080/newyear-progress/')).status(), 405);
+        // A separate real public template runs both scripts, with no external/payment writes.
+        const live = await browser.newPage({ viewport: { width: 390, height: 1000 }, javaScriptEnabled: true });
+        live.on('pageerror', error => errors.push(error.message));
+        let liveValue = { collected_kopeks: '96501', goal_kopeks: '150000000', percent: 0,
+            pending_income: true, checked_at: '2026-12-11 00:00:00' };
+        let liveError = false;
+        let liveRequests = 0;
+        await live.route('**/*', async route => {
+            const request = route.request();
+            const url = new URL(request.url());
+            if (url.pathname === '/newyear-progress/' && url.origin === 'http://127.0.0.1:8080') {
+                assert.equal(request.method(), 'GET');
+                liveRequests++;
+                return route.fulfill({ status: liveError ? 503 : 200, contentType: 'application/json',
+                    headers: { 'cache-control': 'no-store' },
+                    body: JSON.stringify(liveError ? { error: 'progress_unavailable' } : liveValue) });
+            }
+            if (url.origin === 'https://newyear.nkolinka.ru' && url.pathname.startsWith('/wp-content/mu-plugins/linka-newyear/')) {
+                const response = await route.fetch({ url: 'http://127.0.0.1:8080' + url.pathname + url.search });
+                // site.js' existing visit beacon is also kept inside the fixture.
+                if (url.pathname.endsWith('/site.js')) return route.fulfill({ response,
+                    body: (await response.text()).replaceAll('https://nkolinka.ru', 'http://127.0.0.1:8080') });
+                return route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': '*' } });
+            }
+            if (url.pathname === '/newyear-event/') return route.fulfill({ status: 204 });
+            if (request.method() !== 'GET' || (['http:', 'https:'].includes(url.protocol) && url.origin !== 'http://127.0.0.1:8080')) {
+                actions.push(url.href);
+                return route.abort();
+            }
+            return route.continue();
+        });
+        await live.clock.install();
+        await live.goto('http://127.0.0.1:8080/newyear/');
+        await live.locator('[data-newyear-progress]').scrollIntoViewIfNeeded();
+        await live.clock.runFor(15000);
+        await live.waitForFunction(() => document.querySelector('[data-newyear-collected]').textContent === '965,01 ₽');
+        assert.equal(await live.locator('[data-newyear-pending]').isVisible(), true);
+        for (const width of [360, 390, 768, 1440]) {
+            await live.setViewportSize({ width, height: 1000 });
+            await live.locator('[data-newyear-progress]').scrollIntoViewIfNeeded();
+            assert.ok(await live.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        }
+        liveValue = { ...liveValue, collected_kopeks: '32000001', percent: 21, pending_income: false };
+        await live.clock.runFor(15000);
+        await live.waitForFunction(() => document.querySelector('[data-newyear-collected]').textContent === '320 000,01 ₽');
+        assert.equal(await live.locator('[data-newyear-track]').getAttribute('aria-valuenow'), '21');
+        assert.equal(await live.locator('[data-newyear-percent]').evaluate(el => el.style.width), '21%');
+        assert.equal(await live.locator('[data-newyear-pending]').isVisible(), false);
+        liveError = true;
+        await live.clock.runFor(15000);
+        await live.waitForFunction(() => document.querySelector('[data-newyear-status]').textContent.includes('временно недоступно'));
+        assert.equal(await live.locator('[data-newyear-collected]').textContent(), '320 000,01 ₽');
+        liveError = false;
+        liveValue = { ...liveValue, collected_kopeks: '32000002', goal_kopeks: null, percent: null };
+        await live.clock.runFor(30000);
+        await live.waitForFunction(() => document.querySelector('[data-newyear-collected]').textContent === '320 000,02 ₽');
+        assert.equal(await live.locator('[data-newyear-goal-wrap]').isVisible(), false);
+        assert.equal(await live.locator('[data-newyear-track]').isVisible(), false);
+        assert.ok(liveRequests >= 4);
+        await live.close();
         await page.goto('http://127.0.0.1:8080/newyear-form/');
         const donationForm = page.locator('.donation-form__form');
         assert.ok(await donationForm.locator('[name="donation_amount"][value="2000"]').isChecked());

@@ -16,6 +16,7 @@ COPY infra/wordpress/yandex_49728deba6030ada.html /usr/src/wordpress/yandex_4972
 COPY wp-content/ /usr/src/wordpress/wp-content/
 COPY scripts/newyear-originals.php /usr/local/share/linka-newyear/originals.php
 COPY scripts/newyear-founder.php /usr/local/share/linka-newyear/founder.php
+COPY infra/vm/linka-wordpress-newyear-sync.* /usr/local/share/linka-newyear/
 COPY infra/wordpress/apply-campaigns.sh infra/wordpress/campaign-pages.php infra/vm/linka-wordpress-campaign-sync.* /usr/local/share/linka-campaigns/
 
 RUN a2enmod rewrite \

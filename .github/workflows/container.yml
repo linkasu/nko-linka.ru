@@ -69,6 +69,7 @@ jobs:
           bash -n infra/wordpress/apply-donation-admin.sh
           bash -n infra/wordpress/apply-campaigns.sh
           bash -n infra/wordpress/apply-newyear.sh
+          systemd-analyze calendar --iterations=2 '*-*-* *:*:00 UTC'
           docker run --rm \
             ${{ env.LOCAL_IMAGE }} \
             php -l /usr/src/wordpress/wp-content/mu-plugins/linka-nko-donations.php
@@ -152,8 +153,10 @@ jobs:
           node --check tests/newyear-form.browser.js
           node --check wp-content/mu-plugins/linka-newyear/editor.js
           node --check wp-content/mu-plugins/linka-newyear/links.js
+          node --check wp-content/mu-plugins/linka-newyear/progress.js
           node --check tests/newyear-editor.cjs
           node --test tests/campaign-public.test.mjs
+          node --test tests/newyear-progress.test.mjs
           docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint sh "$LOCAL_IMAGE" -ec '
             for test in state admin payments public; do php -d zend.assertions=1 "tests/campaign-$test.php"; done'
           docker run -d --name newyear-editor-ci --network host \
@@ -165,6 +168,7 @@ jobs:
             cp /var/www/html/wp-config-docker.php /var/www/html/wp-config.php
             php -d zend.assertions=1 /tests/campaigns-integration.php
             php -d zend.assertions=1 /tests/newyear-integration.php
+            php -d zend.assertions=1 /tests/newyear-totals-integration.php
             php /usr/local/share/linka-newyear/originals.php --check
             php /usr/local/share/linka-newyear/originals.php --apply
             php /usr/local/share/linka-newyear/originals.php --apply

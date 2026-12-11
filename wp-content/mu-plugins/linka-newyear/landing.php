@@ -35,8 +35,9 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <meta name="twitter:title" content="Каждому есть что сказать">
 <meta name="twitter:description" content="<?php echo esc_attr($description); ?>">
 <meta name="twitter:image" content="<?php echo esc_url($og_image); ?>">
-<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261210-founder-footer'); ?>">
+<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261211-net'); ?>">
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/site.js?v=20261209-v3'); ?>"></script><?php endif; ?>
+<?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/progress.js?v=20261211-net'); ?>"></script><?php endif; ?>
 </head>
 <body data-seasonal="<?php echo $seasonal ? 'true' : 'false'; ?>" data-canonical="<?php echo esc_url($base_url . '/'); ?>">
 <a class="skip-link" href="#main">Перейти к содержанию</a>
@@ -162,15 +163,14 @@ if (empty($settings['partners'])) {
 <section class="donate section" id="donate">
 <h2>Станьте частью <em>истории Линки</em></h2>
 <p class="donate-intro">Каждое пожертвование, независимо от суммы, помогает нам продолжать своё дело.</p>
-<?php if ($seasonal && !empty($settings['progress'])) : $progress = $settings['progress']; ?>
-<div class="donation-progress">
-<p><span>Поступило на счёт: <strong><?php echo esc_html($progress['collected']); ?> ₽</strong></span><span>Цель: <strong><?php echo esc_html($progress['goal']); ?> ₽</strong></span></p>
-<div class="progress-track" role="progressbar" aria-label="Прогресс сбора" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr($progress['percent']); ?>"><span style="width:<?php echo esc_attr($progress['percent']); ?>%"><?php echo esc_html($progress['percent']); ?>%</span></div>
-<p class="progress-date">За вычетом комиссии и подтверждённых возвратов.<?php if (!empty($settings['total_date'])) : ?> На <?php echo esc_html($settings['total_date']); ?><?php endif; ?></p>
+<?php $progress = $settings['progress'] ?? null; ?>
+<div class="donation-progress" id="donation-progress" data-newyear-progress data-newyear-endpoint="/newyear-progress/">
+<p><span><?php echo $seasonal ? 'Поступило на счёт:' : 'Новогодняя кампания: поступило на счёт:'; ?> <strong data-newyear-collected><?php echo $progress ? esc_html(linka_newyear_money($progress['collected_kopeks'])) : 'Сумма временно недоступна'; ?></strong></span><span data-newyear-goal-wrap<?php echo $progress && $progress['goal_kopeks'] !== null ? '' : ' hidden'; ?>>Цель: <strong data-newyear-goal><?php echo $progress && $progress['goal_kopeks'] !== null ? esc_html(linka_newyear_money($progress['goal_kopeks'])) : ''; ?></strong></span></p>
+<div class="progress-track" data-newyear-track role="progressbar" aria-label="Прогресс сбора" aria-valuemin="0" aria-valuemax="100"<?php if ($progress && $progress['percent'] !== null) : ?> aria-valuenow="<?php echo esc_attr($progress['percent']); ?>"<?php else : ?> hidden<?php endif; ?>><span data-newyear-percent style="width:<?php echo esc_attr($progress['percent'] ?? 0); ?>%"><?php echo isset($progress['percent']) ? esc_html($progress['percent'] . '%') : ''; ?></span></div>
+<p class="progress-date">За вычетом комиссии и подтверждённых возвратов. Обновляется автоматически.</p>
+<p class="progress-date" data-newyear-pending<?php echo !empty($progress['pending_income']) ? '' : ' hidden'; ?>>Есть подтверждённые пожертвования, ожидающие расчёта комиссии</p>
+<p class="progress-date" data-newyear-status role="status" aria-live="polite"><?php echo $progress ? '' : 'Обновление суммы временно недоступно; повторим автоматически.'; ?></p>
 </div>
-<?php elseif (isset($settings['total']) && $settings['total'] !== '') : ?>
-<p class="donation-total"><?php echo $seasonal ? 'Собрано через новогоднюю кампанию на ' : 'Новогодняя кампания: поступило на '; ?><?php echo esc_html($settings['total_date'] ?? ''); ?> <strong><?php echo esc_html($settings['total']); ?> ₽</strong><span>После комиссии, за вычетом подтверждённых возвратов.</span></p>
-<?php endif; ?>
 <div class="form-paper"><?php if ($preview) : ?><div class="photo-preview-placeholder" role="note">Форма пожертвования в предпросмотре отключена.</div><?php else : ?><iframe id="donation-form" src="<?php echo esc_url($form_url); ?>" title="Форма пожертвования" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><?php endif; ?></div>
 <div class="donation-thanks">
 <p class="serif-lead">Спасибо, что верите в нас!<br><em>Вместе мы можем больше!</em></p>

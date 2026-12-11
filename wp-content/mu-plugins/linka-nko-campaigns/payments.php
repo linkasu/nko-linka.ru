@@ -325,6 +325,9 @@ function linka_nko_campaign_refund_webhook(string $id): bool
         return false;
     }
     $result = linka_nko_campaign_payment_route($payment, null);
+    if ($result === null && function_exists('linka_newyear_capture_financials')) {
+        return linka_newyear_capture_financials($payment);
+    }
     return $result === null || $result;
 }
 

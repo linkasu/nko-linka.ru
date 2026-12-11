@@ -93,20 +93,44 @@ function linka_newyear_founder_html(array $settings): string
         . '</strong><span>' . esc_html($settings['founder_role']) . '</span></p></div></aside>';
 }
 
-function linka_newyear_progress(array $settings): ?array
+function linka_newyear_progress(array $settings, ?array $totals = null): ?array
 {
-    $total = $settings['total'] ?? '';
-    $goal = $settings['goal'] ?? '';
-    if (!is_string($total) || !is_string($goal)
-        || !preg_match('/^(0|[1-9][0-9]{0,8})$/D', $total)
-        || !preg_match('/^[1-9][0-9]{0,8}$/D', $goal)) {
+    $collected = $totals['collected_kopeks'] ?? null;
+    $goal = ($settings['seasonal'] ?? true) ? ($settings['goal'] ?? '') : '';
+    $checked = $totals['checked_at'] ?? null;
+    if (!is_string($collected) || !preg_match('/^(0|[1-9][0-9]*)$/D', $collected)
+        || strlen($collected) > strlen((string) PHP_INT_MAX)
+        || (strlen($collected) === strlen((string) PHP_INT_MAX) && strcmp($collected, (string) PHP_INT_MAX) > 0)
+        || !is_bool($totals['pending_income'] ?? null)
+        || ($checked !== null && (!is_string($checked) || !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D', $checked)))
+        || !is_string($goal) || ($goal !== '' && !preg_match('/^[1-9][0-9]{0,8}$/D', $goal))) {
         return null;
     }
+    $goal_kopeks = $goal === '' ? null : (int) $goal * 100;
     return [
-        'collected' => number_format((int) $total, 0, ',', ' '),
-        'goal' => number_format((int) $goal, 0, ',', ' '),
-        'percent' => min(100, (int) floor((int) $total * 100 / (int) $goal)),
+        'collected_kopeks' => $collected,
+        'goal_kopeks' => $goal_kopeks === null ? null : (string) $goal_kopeks,
+        // Multiply only below the bounded, ruble-integer goal to avoid overflow.
+        'percent' => $goal_kopeks === null ? null : ((int) $collected >= $goal_kopeks ? 100 : intdiv((int) $collected * 100, $goal_kopeks)),
+        'pending_income' => $totals['pending_income'],
+        'checked_at' => $checked,
     ];
+}
+
+function linka_newyear_public_progress(): ?array
+{
+    // The root loader is installed last during rolling updates.
+    if (!function_exists('linka_newyear_totals')) {
+        return null;
+    }
+    $totals = linka_newyear_totals();
+    return is_array($totals) ? linka_newyear_progress(linka_newyear_settings(), $totals) : null;
+}
+
+function linka_newyear_money(string $kopeks): string
+{
+    $digits = str_pad($kopeks, 3, '0', STR_PAD_LEFT);
+    return preg_replace('/\B(?=(\d{3})+(?!\d))/', ' ', substr($digits, 0, -2)) . ',' . substr($digits, -2) . ' ₽';
 }
 
 function linka_newyear_amounts(string $input): ?array
@@ -415,8 +439,7 @@ function linka_newyear_document_start(string $title): void
 function linka_newyear_html(bool $preview = false): string
 {
     $settings = linka_newyear_settings();
-    $settings['progress'] = linka_newyear_progress($settings);
-    $settings['total'] = $settings['total'] !== '' ? number_format((float) $settings['total'], 0, ',', ' ') : null;
+    $settings['progress'] = linka_newyear_public_progress();
     $base_url = 'https://newyear.nkolinka.ru';
     // Same-origin fonts on the public landing; the embedded form stays on nkolinka.ru.
     $asset_url = $preview ? linka_newyear_assets() . '/assets' : $base_url . '/wp-content/mu-plugins/linka-newyear/assets';
@@ -428,7 +451,7 @@ function linka_newyear_html(bool $preview = false): string
         $document = new DOMDocument();
         $previous = libxml_use_internal_errors(true);
         $document->loadHTML('<?xml encoding="UTF-8">' . $html);
-        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal" or @id="founder-photo-credit"])]') as $node) {
+        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal" or @id="founder-photo-credit" or @id="donation-progress"])]') as $node) {
             $key = linka_newyear_copy_key($node);
             $value = $settings['copy'][$key] ?? $settings['copy'][hash('sha256', trim($node->nodeValue))] ?? '';
             if ($value !== '') {
@@ -451,12 +474,21 @@ function linka_newyear_copy_key(DOMNode $node): string
 function linka_newyear_route(): void
 {
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
-    if (!in_array($path, ['/newyear/', '/newyear-form/', '/newyear-result/', '/newyear-event/'], true)) {
+    if (!in_array($path, ['/newyear/', '/newyear-form/', '/newyear-result/', '/newyear-event/', '/newyear-progress/'], true)) {
         return;
     }
     status_header(200);
     nocache_headers();
     header('Referrer-Policy: no-referrer');
+    if ($path === '/newyear-progress/') {
+        header('Cache-Control: no-store');
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            header('Allow: GET');
+            wp_send_json(['error' => 'method_not_allowed'], 405);
+        }
+        $progress = linka_newyear_public_progress();
+        wp_send_json($progress ?? ['error' => 'progress_unavailable'], $progress === null ? 503 : 200);
+    }
     if ($path === '/newyear-event/') {
         if ($_SERVER['REQUEST_METHOD'] === 'POST'
             && ($_SERVER['HTTP_ORIGIN'] ?? '') === 'https://newyear.nkolinka.ru') {
