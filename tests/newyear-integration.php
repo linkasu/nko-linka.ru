@@ -49,8 +49,8 @@ ny_check($next !== $first && $claim['payment']->amount_value === $original->amou
 ny_check(linka_nko_get_payment_by_id($first) == $original, 'Preparing a recurring charge must not rewrite the original payment.');
 ny_check(linka_newyear_attribution($next)->source === 'newyear-2026', 'Later recurring charge must retain original source.');
 $new = linka_nko_insert_payment(1000, 'Synthetic', 'newyear@example.test', 'one_time', null);
-ny_check(LINKA_NKO_DONATION_OFFER_VERSION === '2026-12-10'
-    && linka_nko_get_payment_by_id($new)->offer_version === '2026-12-10', 'New donations must record the current offer.');
+ny_check(LINKA_NKO_DONATION_OFFER_VERSION === '2026-12-11'
+    && linka_nko_get_payment_by_id($new)->offer_version === '2026-12-11', 'New donations must record the current offer.');
 ny_check(linka_newyear_attribute($new, null, ['newyear_source' => '1']), 'Evergreen insert failed.');
 ny_check(linka_newyear_attribution($new)->source === 'evergreen', 'New payment must use new season.');
 $orphan = linka_nko_insert_subscription(1000, 'Synthetic', 'orphan@example.test');
@@ -73,10 +73,11 @@ foreach ($legacy_acceptance as $field => $value) {
     ny_check($legacy_claim['payment']->$field === $value, 'Recurring charge must not invent legacy ' . $field . '.');
 }
 ny_check(linka_nko_get_payment_by_id($legacy_first) == $legacy_original, 'Preparing a legacy charge must not stamp fresh evidence on its origin.');
-ny_check(LINKA_NKO_DONATION_NONCE_ACTION === 'linka_nko_create_donation:2026-12-10'
+ny_check(LINKA_NKO_DONATION_NONCE_ACTION === 'linka_nko_create_donation:2026-12-11'
     && wp_verify_nonce(wp_create_nonce(LINKA_NKO_DONATION_NONCE_ACTION), LINKA_NKO_DONATION_NONCE_ACTION) !== false
+    && wp_verify_nonce(wp_create_nonce('linka_nko_create_donation:2026-12-10'), LINKA_NKO_DONATION_NONCE_ACTION) === false
     && wp_verify_nonce(wp_create_nonce('linka_nko_create_donation:2026-12-04'), LINKA_NKO_DONATION_NONCE_ACTION) === false,
-    'General donation nonce must accept the current offer and reject the previous offer.');
+    'General donation nonce must accept the current offer and reject previous offers.');
 $old = linka_nko_insert_payment(1000, 'Synthetic', 'legacy@example.test', 'one_time', null);
 ny_check(linka_newyear_attribution($old) === null, 'Existing general payment must remain untagged.');
 $html = linka_newyear_html();
