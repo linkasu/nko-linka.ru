@@ -1,0 +1,85 @@
+/* Keep the base stylesheet and mobile menu shared with the campaigns release. */
+:focus-visible {
+  outline: 3px solid var(--linka-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+.skip-link {
+  position: absolute;
+  z-index: 10000;
+  top: 8px;
+  left: 16px;
+  padding: 12px 18px;
+  color: white;
+  background: var(--linka-ink);
+  transform: translateY(calc(-100% - 16px));
+}
+.skip-link:focus { transform: none; }
+.main-nav a, .footer-nav a, .text-link, .brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.main-nav a { padding: 0 6px; }
+.main-nav .current-menu-item > a, .main-nav a:hover { text-decoration: underline; }
+.main-nav a[href$="/donate/"] { border: 1px solid var(--linka-teal); border-radius: 10px; }
+.footer-nav ul {
+  display: flex;
+  gap: 2px 20px;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.content a, .site-footer a { overflow-wrap: anywhere; }
+.content h1, .content h2, .content h3 { line-height: 1.2; }
+.content article > p, .content article > ul, .content article > ol { max-width: 76ch; }
+.hero { padding: 48px 0; }
+.hero h1 {
+  max-width: 900px;
+  font-size: clamp(2rem, 5vw, 3.8rem);
+  line-height: 1.1;
+}
+.eyebrow { margin: 0 0 12px; font-size: 1rem; font-weight: 700; color: var(--linka-teal); }
+.hero-note, .program-demo figcaption { color: var(--linka-muted); font-size: 1rem; }
+.hero-actions { align-items: center; gap: 8px 24px; }
+.hero-actions .button { margin: 0; }
+.text-link { font-weight: 700; }
+.task-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 40px;
+}
+.task-list { list-style: none; padding: 0; margin: 0 0 12px; }
+.task-list li + li { margin-top: 12px; }
+.task-list a {
+  display: block;
+  padding: 16px 20px;
+  background: white;
+  border: 1px solid #748987;
+  border-radius: 14px;
+  text-decoration: none;
+}
+.task-list a:hover { border-color: var(--linka-teal); }
+.task-list strong { display: block; color: var(--linka-ink); }
+.task-list span { text-decoration: underline; }
+.program-demo { margin: 0; }
+.program-demo img { display: block; width: 100%; height: auto; }
+.program-demo figcaption { margin-top: 16px; }
+.consultation-section { background: #e9f7f5; }
+.consultation-card { max-width: 860px; }
+.card > :last-child { margin-bottom: 0; }
+.card-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+@media (max-width: 760px) {
+  .site-header .wrap { padding: 8px 0; }
+  .main-nav ul { flex-direction: row; gap: 0 8px; }
+  .main-nav { font-size: 1rem; }
+  .hero { padding: 28px 0; }
+  .lead { font-size: 1.125rem; }
+  .content { padding: 32px 0; }
+  .task-layout { grid-template-columns: 1fr; gap: 28px; }
+  .hero-actions { align-items: flex-start; flex-direction: column; }
+  .hero-actions .button { width: 100%; text-align: center; }
+  body .linka-cookie-notice { position: static; margin: 16px auto; width: calc(100% - 32px); }
+}

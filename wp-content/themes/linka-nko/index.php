@@ -1,6 +1,7 @@
 <?php get_header(); ?>
-<main class="content">
+<main class="content" id="main-content" tabindex="-1">
   <div class="wrap">
+    <h1><?php echo is_archive() ? esc_html(get_the_archive_title()) : 'Материалы'; ?></h1>
     <?php if (have_posts()) : ?>
       <?php while (have_posts()) : the_post(); ?>
         <article class="card">

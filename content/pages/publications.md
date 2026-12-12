@@ -1,8 +1,12 @@
 # Научные публикации
 
+Исследования, экспертные материалы и внешние публикации о средствах альтернативной и дополнительной коммуникации.
+
+Для практического знакомства с управлением взглядом прочитайте [статьи Линки](/articles/): [основы работы с айтрекером](/articles/eye-tracker-basics/) и [использование айтрекера для диагностики знаний](/articles/eye-tracker-assessment/).
+
 ## Экспертное заключение на программный комплекс «Линка»
 
-Скачать экспертное заключение: https://linka.su/wp-content/uploads/2025/03/Экспертиза-Линка-на-бланке.pdf
+[Скачать экспертное заключение (PDF)](https://linka.su/wp-content/uploads/2025/03/Экспертиза-Линка-на-бланке.pdf).
 
 ## Обзор способов альтернативной коммуникации
 
@@ -10,7 +14,7 @@
 
 Опубликовано: научная электронная библиотека «КиберЛенинка».
 
-Ссылка: https://cyberleninka.ru/article/n/obzor-sposobov-alternativnoy-kommunikatsii-primenyaemyh-v-otechestvennoy-praktike-spetsialnogo-obrazovaniya
+[Читать статью на «КиберЛенинке»](https://cyberleninka.ru/article/n/obzor-sposobov-alternativnoy-kommunikatsii-primenyaemyh-v-otechestvennoy-praktike-spetsialnogo-obrazovaniya).
 
 ## Научные исследования современных проблем развития России
 
@@ -18,22 +22,22 @@
 
 Опубликовано: издательство Санкт-Петербургского государственного экономического университета, 2022 г.
 
-Ссылка: https://unecon.ru/wp-content/uploads/2024/06/sbornik-2022-1.pdf
+[Открыть сборник научных трудов (PDF)](https://unecon.ru/wp-content/uploads/2024/06/sbornik-2022-1.pdf).
 
 ## Помогаем сказать
 
 Опубликовано: информационный портал об альтернативной и дополнительной коммуникации, средствах, специалистах и опыте.
 
-Ссылка: https://school-aac.ru/article/58
+[Читать «Помогаем сказать»](https://school-aac.ru/article/58).
 
 ## Подборка бесплатных приложений для альтернативной и дополнительной коммуникации
 
 Опубликовано: сайт «Социальная школа Каритас».
 
-Ссылка: https://caritas-edu.ru/events/tpost/g3xz0mom21-podborka-besplatnih-prilozhenii-dlya-alt
+[Открыть подборку приложений](https://caritas-edu.ru/events/tpost/g3xz0mom21-podborka-besplatnih-prilozhenii-dlya-alt).
 
 ## Учись глазами
 
 Опубликовано: сайт благотворительного фонда «Близкие другие».
 
-Ссылка: https://blizkiedrugie.ru/projects/learnbyeyes
+[Открыть проект «Учись глазами»](https://blizkiedrugie.ru/projects/learnbyeyes).

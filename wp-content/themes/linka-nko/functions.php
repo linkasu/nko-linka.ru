@@ -13,7 +13,46 @@ add_action('after_setup_theme', static function (): void {
 
 add_action('wp_enqueue_scripts', static function (): void {
     wp_enqueue_style('linka-nko-style', get_stylesheet_uri(), [], wp_get_theme()->get('Version'));
+    wp_enqueue_style('linka-public-layout', get_template_directory_uri() . '/assets/public-layout.css', ['linka-nko-style'], '2026-12-13');
 });
+
+add_action('wp_body_open', static function (): void {
+    echo '<a class="skip-link" href="#main-content">Перейти к содержанию</a>';
+}, 0);
+
+add_filter('wp_nav_menu_args', static function (array $args): array {
+    if (($args['theme_location'] ?? '') === 'primary') {
+        $args['depth'] = 1;
+        $args['fallback_cb'] = 'linka_nko_menu_fallback';
+    }
+    return $args;
+});
+
+function linka_nko_menu_fallback($args): void
+{
+    $links = $args['theme_location'] === 'primary'
+        ? [
+            '/programs/' => 'Программы',
+            '/#consultations' => 'Консультации',
+            '/articles/' => 'Материалы',
+            '/about/' => 'Об АНО',
+            '/donate/' => 'Пожертвовать',
+        ]
+        : [
+            '/contacts/' => 'Контакты',
+            '/documents/' => 'Документы',
+            '/reports/' => 'Отчёты',
+            '/fundraising/' => 'Сборы',
+            '/requisites/' => 'Реквизиты',
+            '/privacy-policy/' => 'Политика обработки персональных данных',
+        ];
+
+    echo '<ul class="' . esc_attr($args['menu_class']) . '">';
+    foreach ($links as $path => $label) {
+        echo '<li><a href="' . esc_url(home_url($path)) . '">' . esc_html($label) . '</a></li>';
+    }
+    echo '</ul>';
+}
 
 add_action('wp_head', static function (): void {
     $description = '';
