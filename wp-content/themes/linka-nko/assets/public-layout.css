@@ -1,5 +1,5 @@
 /* Keep the base stylesheet and mobile menu shared with the campaigns release. */
-:focus-visible {
+a:focus-visible, :focus-visible {
   outline: 3px solid var(--linka-ink);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px white;
