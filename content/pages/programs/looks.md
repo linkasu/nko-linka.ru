@@ -6,9 +6,9 @@
 
 Платформы: Windows и macOS. Программа бесплатна.
 
-- [Скачать для Windows](https://linka.su/dist/linka.looks/linka.looks.setup.exe)
-- [Скачать для macOS — Apple Silicon](https://linka.su/dist/linka.looks/latest-mac.php?arch=arm64)
-- [Скачать для macOS — Intel](https://linka.su/dist/linka.looks/latest-mac.php?arch=x64)
+- [Скачать для Windows 10/11 (x64)](https://github.com/linkasu/linka.looks-electron/releases/download/v4.3.0/linka.looks-4.3.0-win-x64.exe)
+- [Скачать для macOS — Apple Silicon](https://github.com/linkasu/linka.looks-electron/releases/download/v4.3.0/linka.looks-3.3.1-mac-arm64.dmg)
+- [Скачать для macOS — Intel](https://github.com/linkasu/linka.looks-electron/releases/download/v4.3.0/linka.looks-3.3.1-mac-x64.dmg)
 
 Для Windows загружается установщик .exe, для macOS — образ .dmg. Выберите ссылку для процессора своего Mac.
 

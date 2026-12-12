@@ -23,7 +23,7 @@ PROGRAMS = {
     "type": ("напиши", "https://type.linka.su/"),
     "paperboard": ("Бумажная клавиатура", "https://play.google.com/store/apps/details"),
     "show": ("покажи", "https://play.google.com/store/apps/details"),
-    "play": ("играй", "https://linka.su/linkaplay/linkaplaysetup.exe"),
+    "play": ("играй", "https://github.com/linkasu/linka.plays-windows-releases/releases/download/"),
     "gridmath": ("Столбик", "https://gridmath.linka.su/"),
 }
 ARTICLES = ("eye-tracker-assessment", "eye-tracker-basics")
@@ -219,7 +219,9 @@ class Check:
                     url = urlsplit(link.attrs.get("href", ""))
                     expected = urlsplit(download)
                     matches = url.hostname == expected.hostname and (
-                        url.path == expected.path or (
+                         url.path == expected.path or (
+                             slug == "play" and url.path.startswith(expected.path) and url.path.endswith(".exe")
+                         ) or (
                             slug == "looks" and url.path == expected.path + "/latest"
                         )
                     ) and url.scheme == "https"

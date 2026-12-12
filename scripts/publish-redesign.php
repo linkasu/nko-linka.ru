@@ -331,11 +331,17 @@ function apply_redesign(array $before, array $bundle, string $receipt_path): voi
     }
     $assignments = [];
     foreach ([$before['slots'][0] => REDESIGN_HEADER, $before['slots'][1] => REDESIGN_FOOTER] as $slot => $items) {
+        $previous = $before['menus'][$slot];
+        $existing = array_map(static fn($item) => [$item['label'], $item['url']], $previous['menu']['items'] ?? []);
+        if ($existing === $items) {
+            $receipt['menus'][$slot] = $previous;
+            continue;
+        }
         $id = new_menu('linka-redesign-' . $run . '-' . count($assignments), $items);
         $assignments[$slot] = $id;
         $receipt['menus'][$slot] = ['id' => $id, 'assigned' => true, 'menu' => menu_state($id)];
     }
-    assign_menus($assignments);
+    if ($assignments) assign_menus($assignments);
     $key = '_linka_redesign_' . $run;
     need(!rows($wpdb->prepare("SELECT option_id FROM $wpdb->options WHERE option_name=%s", $key)), 'Journal collision');
     insert_row($wpdb->options, ['option_name' => $key, 'option_value' => digest($receipt), 'autoload' => 'no']);

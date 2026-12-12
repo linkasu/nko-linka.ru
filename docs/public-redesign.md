@@ -8,6 +8,9 @@ WordPress 7.2 работает в `linka-wordpress-vm`. Первый код ре
 `5d630d58462e8bf1a85927ce050e66bc5e65a600`,
 [GitHub CI](https://github.com/linkasu/nko-linka.ru/actions/runs/49028121242),
 GHCR `sha256:2d02ea21ae9ab59bb41aa3ca2642ff4664ee6acfa28817aae6f597ca98d316a2`.
+Финальная тема с контрастным клавиатурным фокусом: `5e66eaee4257bf9f88e993001bb69df66db95da8`,
+[CI](https://github.com/linkasu/nko-linka.ru/actions/runs/49028854120),
+GHCR `sha256:d07d3bb2b8d3dd3fbdc21062476dc904613b3efce2378ad17be54251830e14fb`.
 Точный действующий commit — цель `/srv/linka/public-theme/current`; digest
 образа-источника — в `SOURCE_IMAGE` этой директории. Контейнер сайта не заменялся.
 Базовые `header.php`, `style.css` и шаблон целевого сбора принадлежат отдельному
@@ -38,6 +41,11 @@ GHCR `sha256:2d02ea21ae9ab59bb41aa3ca2642ff4664ee6acfa28817aae6f597ca98d316a2`.
   409 CSS px; при ширине 320, 360, 390 и 1280 горизонтального overflow не было.
   Проверены readiness, PDF, CRM, обычное пожертвование и новогодняя форма
   внутри iframe. Оплата или отправка заявки для этой проверки не требуется.
+- После обнаружения недоступности старого `linka.su` с двух сетей заменены
+  только четыре ссылки загрузки на страницах `looks` и `play`. Ссылки на
+  официальные GitHub-артефакты проверены по release API и HTTP HEAD (200,
+  двоичный файл, ненулевая длина). В `tools/downloads/` хранится отдельный
+  receipt этого шага; назначения меню остались прежними.
 
 ## Выборочный откат
 
@@ -49,7 +57,9 @@ GHCR `sha256:2d02ea21ae9ab59bb41aa3ca2642ff4664ee6acfa28817aae6f597ca98d316a2`.
    Вернуть прежние `functions.php`, `front-page.php`, `page.php`, `index.php`,
    `footer.php` из `wordpress-no-uploads.tgz` через временные файлы и rename.
    Сверить с `old-theme.sha256`. Остальные overlay не отключать.
-3. Внутри рабочего контейнера запустить `WP_ROOT=/var/www/html php
+3. Сначала отменить корректировку ссылок из `tools/downloads/`: запустить в
+   контейнере `WP_ROOT=/var/www/html php /var/tmp/ano-editorial-dec13/downloads/publish-redesign.php rollback /var/tmp/ano-editorial-dec13/downloads/receipt.json`.
+   Затем запустить `WP_ROOT=/var/www/html php
    /var/tmp/ano-editorial-dec13/publish-redesign.php rollback
    /var/tmp/ano-editorial-dec13/receipt.json`. При пересоздании контейнера
    предварительно скопировать в недоступную из веба папку эти два файла из
