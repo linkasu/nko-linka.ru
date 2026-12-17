@@ -103,6 +103,36 @@ ExecStartPost=-/usr/local/sbin/linka-wordpress-donation-admin
 
 ## Откат
 
+### Независимая выгрузка с email
+
+Плагин `linka-nko-donations-export.php` выкладывается отдельно через
+`infra/wordpress/apply-donations-export.sh`. Он не входит в шесть файлов
+аналитического overlay: его добавление не должно перезаписывать независимо
+обновлённые payment/campaign/admin файлы.
+
+Release directory: `/srv/linka/donation-email-export/releases/<commit>/`;
+содержит только `mu-plugins/linka-nko-donations-export.php`, `SOURCE_IMAGE`,
+`SHA256SUMS` и `BASE_EXPORT_SHA256` (прежний checksum либо `absent`).
+Installer проверяет manifest, допустимый старый файл и lock; `--check` не пишет
+плагин, apply заменяет только один файл атомарным rename.
+
+После backup БД и runtime/config, успешного CI и dry-run установить root-owned
+installer как `/usr/local/sbin/linka-wordpress-donation-export`, переключить
+`/srv/linka/donation-email-export/current` и добавить отдельный service drop-in
+с `ExecStartPost=-/usr/local/sbin/linka-wordpress-donation-export`. Выполнить
+`daemon-reload`, без restart. Проверять journal после следующих стартов.
+
+Право `export_linka_donations` выдавать только персонально утверждённым
+аккаунтам после сверки login/email/id; роль `linka_accountant` не расширять.
+Перед выдачей записать прежние capabilities в защищённый backup.
+
+Откат выгрузки: отозвать только добавленные права, переместить её drop-in в
+backup, выполнить `daemon-reload`, восстановить прежний export-файл либо
+переместить новый в backup, если его раньше не было. Остальные overlay,
+контейнер, платежи, БД и таймеры не откатывать.
+
+### Откат аналитического overlay
+
 1. Сначала убрать только добавленный `donation-admin.conf` из systemd directory
    в защищённый backup directory и выполнить `systemctl daemon-reload`.
 2. Из сохранённого runtime archive извлечь **только**

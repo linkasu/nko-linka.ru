@@ -34,7 +34,24 @@ Administrators and users with the `Бухгалтер` role can use `Реест�
 
 Only administrators can upload a missing original CSV manually or trigger a mailbox check. The accountant role has only `read` and `view_linka_registries`; it cannot manage WordPress, users, content, plugins, settings, storage, or mail import. The page and download handlers require the dedicated capability and WordPress nonces. There are no public registry URLs or presigned links.
 
-## Verification
+### Accountant access — 2026-12-15
+
+- Created a separate WordPress user `garbuzova` (id `8`), email `garbuzova@nkolinka.ru`, with only the `linka_accountant` role. The existing editor `darya.garbuzova` (id `2`) is unchanged.
+- WordPress accepted the password-setup email for sending; mailbox delivery was not verified. No password is stored in this repository.
+- Verified the accountant page renders, monthly CSV and original download controls are present, and manual upload/mail import controls are hidden.
+- The VM registry import timer remains disabled. The archive currently contains only the payment registry dated `2026-07-12`; it is not a current or complete financial report.
+
+## Donation CSV with email
+
+`Реестры → Выгрузка с email` (`admin.php?page=linka-nko-donations-export`) is a separate export of local donation payments, not a YooKassa registry. It requires `manage_options` or the explicit per-user capability `export_linka_donations`; the accountant role alone does not grant access.
+
+- Select both dates (inclusive, WordPress timezone, at most 366 days) and use `Скачать CSV с email`.
+- CSV uses UTF-8 BOM and `;`: date, amount in RUB, raw payment status, donor name and email. All statuses are included; one row per payment, without deduplication. Anonymized names/emails remain empty.
+- Only `succeeded` indicates a successful payment. Values are gross amounts, not net after refunds or fees. Check YooKassa and bank statements separately; donor email does not imply marketing consent.
+- Downloads require authenticated POST and a nonce, are not cached or saved publicly, and reject more than 10 000 payments rather than silently truncating. Narrow the date range if needed.
+- Deploy only the independent export plugin via `infra/wordpress/apply-donations-export.sh`; it does not change donation processing, data retention or mailbox import.
+
+## Registry verification
 
 1. Confirm the public bucket URL returns `403` without credentials.
 2. Confirm public `POST /internal/import-registries` returns API Gateway `404`.

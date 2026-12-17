@@ -67,6 +67,7 @@ jobs:
       - name: Smoke test
         run: |
           bash -n infra/wordpress/apply-donation-admin.sh
+          bash -n infra/wordpress/apply-donations-export.sh
           bash -n infra/wordpress/apply-campaigns.sh
           bash -n infra/wordpress/apply-newyear.sh
           systemd-analyze calendar --iterations=2 '*-*-* *:*:00 UTC'
@@ -90,6 +91,17 @@ jobs:
             --workdir /workspace \
             ${{ env.LOCAL_IMAGE }} \
             php tests/donations-admin.php
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace:ro" \
+            --workdir /workspace \
+            ${{ env.LOCAL_IMAGE }} \
+            php tests/donations-export.php
+          docker run --rm --network none \
+            -e LINKA_EXPORT_DEPLOY_TEST=1 \
+            -v "${{ github.workspace }}:/workspace:ro" \
+            --workdir /workspace --entrypoint bash \
+            ${{ env.LOCAL_IMAGE }} \
+            tests/donations-export-deploy.sh
           docker run --rm \
             -v "${{ github.workspace }}:/workspace:ro" \
             --workdir /workspace \
