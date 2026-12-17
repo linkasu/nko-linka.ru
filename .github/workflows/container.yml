@@ -178,7 +178,8 @@ jobs:
             -v "$PWD/tests:/tests:ro" "$LOCAL_IMAGE" sh -ec '
             cp -a /usr/src/wordpress/. /var/www/html/
             cp /var/www/html/wp-config-docker.php /var/www/html/wp-config.php
-            php -d zend.assertions=1 /tests/campaigns-integration.php
+             php -d zend.assertions=1 /tests/campaigns-integration.php
+             php -d zend.assertions=1 /tests/donations-export-integration.php
             php -d zend.assertions=1 /tests/newyear-integration.php
             php -d zend.assertions=1 /tests/newyear-totals-integration.php
             php /usr/local/share/linka-newyear/originals.php --check

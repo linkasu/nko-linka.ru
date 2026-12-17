@@ -6,7 +6,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-add_action('admin_menu', 'linka_nko_register_donations_export_page');
+// WordPress derives the submenu hook from the already registered parent menu.
+add_action('admin_menu', 'linka_nko_register_donations_export_page', 20);
 add_action('admin_post_linka_nko_download_donations_export', 'linka_nko_download_donations_export');
 
 function linka_nko_donations_export_allowed(): bool
