@@ -51,6 +51,8 @@ Only administrators can upload a missing original CSV manually or trigger a mail
 - Downloads require authenticated POST and a nonce, are not cached or saved publicly, and reject more than 10 000 payments rather than silently truncating. Narrow the date range if needed.
 - Deploy only the independent export plugin via `infra/wordpress/apply-donations-export.sh`; it does not change donation processing, data retention or mailbox import.
 
+On 2026-12-17 the personal capability was granted only to `garbuzova` (id `8`, `garbuzova@nkolinka.ru`) and `evgenia.li` (id `9`, `li@nkolinka.ru`), in one transaction after identity/capability checks. The accountant role and other users were unchanged. Both received usage instructions in their confirmed Telegram chats; no donor CSV was sent.
+
 ## Registry verification
 
 1. Confirm the public bucket URL returns `403` without credentials.

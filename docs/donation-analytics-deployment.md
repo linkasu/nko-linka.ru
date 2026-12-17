@@ -193,3 +193,42 @@ backup, выполнить `daemon-reload`, восстановить прежн�
 Ограничения: сумма до возвратов; произвольный период до 366 календарных дней.
 Полное пересоздание контейнера, восстановление БД и сохранность серверных
 обновлений всего WordPress при restart этой задачей не проверялись.
+
+## Выполненный релиз выгрузки с email — 17.12.2026
+
+- Финальный release: `07b1b8ea7e2e512629b120329834312dd234f046`;
+  [Container CI](https://github.com/linkasu/nko-linka.ru/actions/runs/50029607089) —
+  success, включая настоящий WordPress menu lifecycle.
+- Образ-источник:
+  `ghcr.io/linkasu/nko-linka-wordpress@sha256:bf4869c83c44aa6b6be45fd114ff8062a1bc7a57286faf6ee5b1ec55225a9531`.
+- Единственный установленный plugin:
+  `linka-nko-donations-export.php`, SHA-256
+  `edfa18876b1a9c0c159e69198010ee69906117c3975b6a3aacc66414d6459522`.
+  Активный release — `/srv/linka/donation-email-export/releases/07b1b8ea7e2e512629b120329834312dd234f046/`.
+- Первичная HTTP-приёмка выявила 404: подраздел был зарегистрирован до
+  родительского меню, и WordPress создал неверный hook. Исправлено приоритетом
+  `admin_menu=20`; добавлена регрессия на настоящем core. До исправления
+  инструкции пользователям не отправлялись.
+- Дамп перед изменениями:
+  `/home/aacidov/nko-linka-db/backups/nko-linka-wordpress-before-email-export-20261217T100632Z.sql.gz`,
+  mode 600, `gzip -t` и наличие user tables проверены; SHA-256
+  `afdd82c49cee97c7fd74b3721f879274d67af60c755fdc5fba0e84282a391543`.
+- Критичные файлы, runtime и исходные capabilities:
+  `/srv/linka/backups/donation-email-export-20261217T100632Z/`, directory mode 700,
+  архивы mode 600; `gzip -t` пройден.
+- Dry-run и apply успешны. Установлены независимый installer и drop-in
+  `donation-email-export.conf`; `daemon-reload` выполнен без restart.
+  Все прежние MU-plugin/theme checksums и runtime image остались неизменными.
+- Право выдано только user ids `8` и `9` в одной транзакции с блокировкой
+  capability rows в порядке id; роль бухгалтера не расширялась.
+- Реальный HTTP от обоих пользователей: страница и CSV `200`, 26 строк за
+  16.12.2026 совпали с SQL по статусам, UTF-8 BOM и `no-store` присутствуют.
+  Неверный nonce — `403`, GET download — `405`; обычному бухгалтеру страница
+  `404` и download `403`, аноним перенаправлен на login.
+- Все созданные проверочные сессии завершены отдельно; донорские строки,
+  nonce и cookies в отчёт не выводились, CSV не сохранялся и не пересылался.
+- Readiness и главная — `200`, оба платёжных timer active; PHP
+  fatal/parse/warning в проверенном послерелизном интервале отсутствуют.
+- Telegram MCP подтвердил отправку инструкции Дарье и Евгении. Чтение ими
+  сообщений, открытие CSV в настольном Excel, реальный restart и production
+  rollback не проверялись.
