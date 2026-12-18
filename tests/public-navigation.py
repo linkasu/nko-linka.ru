@@ -240,6 +240,8 @@ class Check:
             if not page:
                 continue
             for main in page.root.find("main"):
+                if path in {"/contacts/", "/requisites/", "/donate/"}:
+                    self.external(main, path, "tel:+79219208388")
                 if path == "/contacts/":
                     self.external(main, path, "mailto:feedback@linka.su")
                     self.external(main, path, "https://crm.nkolinka.ru/apply")
@@ -253,10 +255,15 @@ class Check:
                     self.link(main, path, "/articles/")
                 elif path == "/requisites/":
                     self.link(main, path, "/donate/")
+                    for field in ("Главный бухгалтер: Иван Александрович Бакаидов",
+                                  "40703810512010872907", "044525360", "30101810445250000360",
+                                  "40703810455710001327", "044030653", "30101810500000000653"):
+                        self.require(field in main.text(), path, f"нет реквизита: {field}")
                 elif path == "/about/":
                     for target in ("/documents/", "/reports/", "/contacts/"):
                         self.link(main, path, target)
                 elif path == "/donate/":
+                    self.require("возможности возврата" in main.text(), path, "нет порядка обращения при ошибочном платеже")
                     for target in ("/donation-offer/", "/donation-consent/", "/privacy-policy/"):
                         self.link(main, path, target)
         for slug in ARTICLES:
