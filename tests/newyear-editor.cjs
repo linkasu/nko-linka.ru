@@ -301,6 +301,13 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         });
         await live.clock.install();
         await live.goto('http://127.0.0.1:8080/newyear/');
+        const accents = await live.locator('.wishes .serif-lead, .technology-closing').evaluateAll(nodes =>
+            nodes.map(node => {
+                const style = getComputedStyle(node);
+                return [style.fontStyle, style.fontFamily, style.color, Number(style.fontWeight) >= 600];
+            }));
+        assert.deepEqual(accents, Array(2).fill(['normal', 'Manrope, Arial, sans-serif', 'rgb(35, 72, 57)', true]));
+        assert.equal(await live.locator('.wish-note p').first().evaluate(node => getComputedStyle(node).fontStyle), 'italic');
         const intro = await live.locator('.hero-copy').innerHTML();
         await live.locator('.hero-copy p:not(.eyebrow)').first().evaluate(node => {
             node.textContent = 'Мы создаём технологии общения, обучаем пользователей и их близких, чтобы каждый мог быть услышан. '.repeat(8);

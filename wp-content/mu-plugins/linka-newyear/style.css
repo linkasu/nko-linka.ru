@@ -103,7 +103,7 @@ em{font-style:normal;font-weight:inherit;color:inherit}
 .wish-icon{width:30px;height:30px;color:var(--burgundy);flex-shrink:0;margin-top:3px}
 .centered-copy{max-width:850px;margin-inline:auto}
 .serif-lead{font-size:inherit;line-height:1.25}
-.wishes .serif-lead{font-family:Manrope,Arial,sans-serif;font-style:italic;font-weight:700;margin-top:5px}
+.wishes .serif-lead{font-family:Manrope,Arial,sans-serif;font-style:normal;font-weight:700;margin-top:5px}
 .technology-layout{display:grid;grid-template-columns:35% minmax(0,1fr);gap:22px;align-items:stretch}
 .technology-content{min-width:0;align-self:center}
 .section-intro h2{font-size:clamp(29px,2.95vw,36px);margin-bottom:5px}
@@ -120,7 +120,7 @@ em{font-style:normal;font-weight:inherit;color:inherit}
 .technology-icon{float:left;width:38px;height:31px;margin:0 7px 5px 0;color:var(--forest)}
 .technology-stories h3{min-height:31px;display:flex;align-items:center}
 .technology-stories p{clear:both;font-size:11.5px;line-height:1.18;margin-top:5px}
-.technology-closing{font-family:Manrope,Arial,sans-serif;font-style:italic;font-weight:600;text-align:center;font-size:12px;margin-top:7px}
+.technology-closing{font-family:Manrope,Arial,sans-serif;font-style:normal;font-weight:600;text-align:center;font-size:12px;margin-top:7px}
 .results{padding-top:4px;padding-bottom:9px}
 .results-strip{display:grid;grid-template-columns:22% minmax(0,1fr) 27%;gap:24px;align-items:center;background:linear-gradient(110deg,#e9eadd,#eeeee2);border-radius:23px;padding:13px 27px 10px;position:relative}
 body[data-seasonal="true"] .results-strip:after{content:"";position:absolute;right:-20px;top:3px;width:54px;height:108px;background:url("assets/berry-twig.webp") center/contain no-repeat;pointer-events:none}
