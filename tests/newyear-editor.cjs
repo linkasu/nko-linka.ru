@@ -301,6 +301,19 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         });
         await live.clock.install();
         await live.goto('http://127.0.0.1:8080/newyear/');
+        const intro = await live.locator('.hero-copy').innerHTML();
+        await live.locator('.hero-copy p:not(.eyebrow)').first().evaluate(node => {
+            node.textContent = 'Мы создаём технологии общения, обучаем пользователей и их близких, чтобы каждый мог быть услышан. '.repeat(8);
+        });
+        for (const width of [390, 768, 820, 1024, 1440]) {
+            await live.setViewportSize({ width, height: 1000 });
+            const frame = await live.locator('.photo-mat').boundingBox();
+            const ratio = width <= 760 ? 1.6 : 860 / 720;
+            assert.ok(frame && Math.abs(frame.width / frame.height - ratio) < 0.01,
+                `Hero must keep its aspect ratio with long copy at ${width}px`);
+            assert.ok(await live.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        }
+        await live.locator('.hero-copy').evaluate((node, html) => { node.innerHTML = html; }, intro);
         await live.locator('[data-newyear-progress]').scrollIntoViewIfNeeded();
         await live.clock.runFor(15000);
         await live.waitForFunction(() => document.querySelector('[data-newyear-collected]').textContent === '965,01 ₽');

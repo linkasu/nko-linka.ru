@@ -35,7 +35,7 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <meta name="twitter:title" content="Каждому есть что сказать">
 <meta name="twitter:description" content="<?php echo esc_attr($description); ?>">
 <meta name="twitter:image" content="<?php echo esc_url($og_image); ?>">
-<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261211-net'); ?>">
+<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261219-photos'); ?>">
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/site.js?v=20261209-v3'); ?>"></script><?php endif; ?>
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/progress.js?v=20261211-net'); ?>"></script><?php endif; ?>
 </head>

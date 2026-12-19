@@ -65,8 +65,8 @@ em{font-style:normal;font-weight:inherit;color:inherit}
 .hero-copy>p:not(.eyebrow){line-height:1.22}
 .hero-copy .hero-invitation{font-weight:700;color:var(--forest);margin-top:7px}
 .hero-action{grid-area:action;justify-self:start;align-self:start;min-width:90%}
-.hero-portrait{grid-area:photo;position:relative;margin:0;align-self:stretch;min-height:325px}
-.photo-mat{overflow:hidden;height:100%;min-height:325px;background:var(--sage);border-radius:53% 37% 34% 26% / 49% 35% 45% 35%}
+.hero-portrait{grid-area:photo;position:relative;margin:0;align-self:center;aspect-ratio:860/720}
+.photo-mat{overflow:hidden;height:100%;background:var(--sage);border-radius:53% 37% 34% 26% / 49% 35% 45% 35%}
 .photo-mat img{height:100%;position:absolute;inset:0;object-fit:cover;border-radius:inherit}
 .photo-mat{position:relative}
 .garland{position:absolute;top:0;left:8%;width:82%;height:auto;pointer-events:none;overflow:visible;transform:rotate(-5deg)}
@@ -204,7 +204,6 @@ body[data-seasonal="false"] .note-bow,body[data-seasonal="false"] .wish-string,b
 body[data-seasonal="false"] .eyebrow{padding-left:0}
 @media(min-width:1200px){
   .hero{grid-template-columns:40% minmax(0,1fr);gap:10px 30px}
-  .hero-portrait,.photo-mat{min-height:375px}
   .wish-notes{max-width:840px;gap:22px;margin-top:24px}
   .wish-note{min-height:145px}
   .wish-note p{font-size:18px;max-width:160px}
@@ -223,7 +222,6 @@ body[data-seasonal="false"] .eyebrow{padding-left:0}
   .site-header nav a{font-size:12px}
   .hero{grid-template-columns:43% minmax(0,1fr)}
   .hero h1{font-size:44px}
-  .hero-portrait,.photo-mat{min-height:330px}
   .wish-notes{max-width:75%;gap:14px;padding:0}
   .wish-note{padding-inline:7px}
   .wish-note p{font-size:14px}
