@@ -104,6 +104,7 @@ test('remembered decisions, rejection during loading, and re-enabling', () => {
   assert.equal(allowed.reloads, 1);
   const blocked = browser({ blockCookies: true });
   blocked.click('allow');
+  assert.equal(blocked.nodes.length, 0, 'No vendor script request when consent cannot be saved.');
   blocked.load();
   assert.equal(blocked.calls.length, 0, 'No persisted consent must fail closed.');
 });

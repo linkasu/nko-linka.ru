@@ -77,7 +77,7 @@ function linka_nko_render_cookie_notice(bool $standalone = false): void
           }
         }
         function start() {
-          if (started || choice !== 'allow' || !publicPath || !safeQuery
+          if (started || choice !== 'allow' || readChoice() !== 'allow' || !publicPath || !safeQuery
             || !['', '#donate'].includes(location.hash) || document.querySelector('form')) return;
           started = true;
           // Also suppress the HTTP Referer on vendor requests, not just the hit's referer field.
