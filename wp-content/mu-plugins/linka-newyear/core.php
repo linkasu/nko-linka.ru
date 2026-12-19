@@ -463,6 +463,12 @@ function linka_newyear_html(bool $preview = false): string
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
     }
+    // Append after editable-copy HTML processing; privacy controls are not editable campaign copy.
+    if (!$preview && function_exists('linka_nko_render_cookie_notice')) {
+        ob_start();
+        linka_nko_render_cookie_notice(true);
+        $html = str_replace('</body>', (string) ob_get_clean() . '</body>', $html);
+    }
     return $html;
 }
 

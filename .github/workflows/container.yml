@@ -121,6 +121,12 @@ jobs:
             --workdir /workspace \
             ${{ env.LOCAL_IMAGE }} \
             php tests/source-policy.php /workspace
+          docker run --rm --network none \
+            -v "${{ github.workspace }}:/workspace:ro" \
+            --workdir /workspace \
+            ${{ env.LOCAL_IMAGE }} \
+            php tests/metrika.php
+          node --test tests/metrika.test.mjs
           docker run --rm \
             -v "${{ github.workspace }}:/workspace:ro" \
             --workdir /workspace \

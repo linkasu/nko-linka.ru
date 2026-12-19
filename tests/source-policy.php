@@ -52,8 +52,7 @@ foreach (['linka_nko_daily_retention_cleanup', 'linka_nko_run_retention_cleanup'
 }
 
 $analytics_patterns = [
-    '/mc\.yandex\.ru/i',
-    '/metrika\/tag\.js/i',
+    'yandex' => '/mc\.yandex\.ru|metrika\/tag\.js/i',
     '/googletagmanager\.com/i',
     '/google-analytics\.com/i',
     '/webvisor\s*:\s*true/i',
@@ -69,7 +68,10 @@ foreach ($source_directories as $source_directory) {
             continue;
         }
         $source = file_get_contents($file->getPathname());
-        foreach ($analytics_patterns as $pattern) {
+        foreach ($analytics_patterns as $vendor => $pattern) {
+            if ($vendor === 'yandex' && $file->getPathname() === $root . '/wp-content/mu-plugins/linka-nko-cookie-notice.php') {
+                continue;
+            }
             if (is_string($source) && preg_match($pattern, $source)) {
                 source_policy_fail('Analytics marker found in runtime source: ' . $file->getPathname());
             }
@@ -97,9 +99,9 @@ foreach (['privacy-policy-order-5-2026-08-19.pdf', 'donation-consent-tracker-29-
     }
 }
 $cookie_notice = file_get_contents($root . '/wp-content/mu-plugins/linka-nko-cookie-notice.php');
-foreach (['LINKA_NKO_COOKIE_NOTICE_MAX_AGE = 15552000', 'Понятно', '/privacy-policy/', 'SameSite=Lax'] as $cookie_notice_marker) {
+foreach (['Max-Age=15552000', 'Разрешить аналитику', 'Отклонить аналитику', 'Настройки cookies', '/privacy-policy/', 'SameSite=Lax', 'webvisor: false', 'trackLinks: false', 'defer: true'] as $cookie_notice_marker) {
     if (!is_string($cookie_notice) || !str_contains($cookie_notice, $cookie_notice_marker)) {
-        source_policy_fail('Technical cookie notice is incomplete: ' . $cookie_notice_marker);
+        source_policy_fail('Analytics consent notice is incomplete: ' . $cookie_notice_marker);
     }
 }
 
