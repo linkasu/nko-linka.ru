@@ -96,7 +96,6 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <path d="m400 56 1 11m-5 0h10v9a5 7 0 0 1-10 0Z"/><path d="m490 36 1 11m-5 0h10v9a5 7 0 0 1-10 0Z"/><path d="m565 16 1 11m-5 0h10v9a5 7 0 0 1-10 0Z"/>
 </g></svg>
 <?php endif; ?>
-<?php if ($seasonal) : ?><img class="hero-sprig holiday" src="<?php echo esc_url($asset_url . '/pine-sprig.webp'); ?>" alt="" width="140" height="92"><?php endif; ?>
 <svg class="star hero-star" aria-hidden="true"><use href="#star"/></svg>
 </figure>
 <a class="button hero-action" href="#donate"><?php echo $seasonal ? 'Поддержать новогодний сбор' : 'Поддержать «Линку»'; ?> <?php echo $heart; ?></a>

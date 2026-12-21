@@ -39,6 +39,7 @@ const publicSite = 'https://newyear.nkolinka.ru';
         const ctx = await context();
         const page = await ctx.newPage();
         await page.goto(publicSite + '/');
+        await page.locator('#linka-cookie-notice [data-consent="decline"]').click();
         const video = page.locator('[data-newyear-video]');
         assert.equal(await video.count(), 1);
         assert.equal(await video.evaluate(v => v.controls && v.muted && v.paused && !v.autoplay), true);
@@ -51,14 +52,14 @@ const publicSite = 'https://newyear.nkolinka.ru';
             const frame = await page.locator('.photo-mat').boundingBox();
             assert.ok(Math.abs(frame.width / frame.height - 16 / 9) < 0.01);
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-            if ([390, 768, 1440].includes(width)) {
-                await page.screenshot({ path: `/tmp/newyear-editor-draft-hero-${width}.png` });
-                await page.locator('.technology-photos').scrollIntoViewIfNeeded();
-                await pictures.evaluateAll(images => Promise.all(images.map(image => image.decode())));
-                await page.screenshot({ path: `/tmp/newyear-editor-draft-drawings-${width}.png` });
-                await page.locator('[data-founder-slot]').scrollIntoViewIfNeeded();
-                await page.screenshot({ path: `/tmp/newyear-editor-draft-founder-${width}.png` });
-            }
+            await page.screenshot({ path: `/tmp/newyear-editor-draft-hero-${width}.png` });
+            await page.locator('.technology-photos').scrollIntoViewIfNeeded();
+            await pictures.evaluateAll(images => Promise.all(images.map(image => image.decode())));
+            await page.screenshot({ path: `/tmp/newyear-editor-draft-drawings-${width}.png` });
+            await page.locator('[data-founder-slot]').scrollIntoViewIfNeeded();
+            await page.screenshot({ path: `/tmp/newyear-editor-draft-founder-${width}.png` });
+            await page.locator('#donation-form').scrollIntoViewIfNeeded();
+            await page.screenshot({ path: `/tmp/newyear-editor-draft-form-${width}.png` });
         }
         await page.locator('[data-newyear-sound]').click();
         await page.waitForFunction(() => {
