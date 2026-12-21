@@ -301,12 +301,12 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         });
         await live.clock.install();
         await live.goto('http://127.0.0.1:8080/newyear/');
-        const accents = await live.locator('.wishes .serif-lead, .technology-closing').evaluateAll(nodes =>
+        const accents = await live.locator('.technology-closing').evaluateAll(nodes =>
             nodes.map(node => {
                 const style = getComputedStyle(node);
                 return [style.fontStyle, style.fontFamily, style.color, Number(style.fontWeight) >= 600];
             }));
-        assert.deepEqual(accents, Array(2).fill(['normal', 'Manrope, Arial, sans-serif', 'rgb(35, 72, 57)', true]));
+        assert.deepEqual(accents, [['normal', 'Manrope, Arial, sans-serif', 'rgb(35, 72, 57)', true]]);
         assert.equal(await live.locator('.wish-note p').first().evaluate(node => getComputedStyle(node).fontStyle), 'italic');
         const intro = await live.locator('.hero-copy').innerHTML();
         await live.locator('.hero-copy p:not(.eyebrow)').first().evaluate(node => {
@@ -315,7 +315,7 @@ const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_
         for (const width of [390, 768, 820, 1024, 1440]) {
             await live.setViewportSize({ width, height: 1000 });
             const frame = await live.locator('.photo-mat').boundingBox();
-            const ratio = width <= 760 ? 1.6 : 860 / 720;
+            const ratio = 16 / 9;
             assert.ok(frame && Math.abs(frame.width / frame.height - ratio) < 0.01,
                 `Hero must keep its aspect ratio with long copy at ${width}px`);
             assert.ok(await live.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

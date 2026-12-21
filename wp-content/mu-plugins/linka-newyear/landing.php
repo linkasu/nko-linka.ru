@@ -8,6 +8,8 @@ $static_url = preg_replace('~/assets/?$~', '', $asset_url);
 $hero = linka_newyear_photo_url($settings, 'hero', $asset_url);
 $people = linka_newyear_photo_url($settings, 'people', $asset_url);
 $screen = linka_newyear_photo_url($settings, 'screen', $asset_url);
+$video_spec = linka_newyear_video_manifest();
+$video_url = $seasonal && !$preview ? linka_newyear_video_url($settings) : '';
 $og_image = $seasonal ? $asset_url . '/og.jpg?v=20261209' : $hero;
 $description = ($seasonal ? 'Новогодняя благотворительная кампания «Линки». ' : 'Поддержка «Линки». ') . 'Помогите нам продолжать создавать новые возможности для общения и обучения людей с инвалидностью.';
 $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5 4.8c-2.2-2.2-5.8-1.6-8.5 1.4C9.3 3.2 5.7 2.6 3.5 4.8c-3.1 3.1-.6 7.4 8.5 14.5 9.1-7.1 11.6-11.4 8.5-14.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
@@ -35,9 +37,10 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <meta name="twitter:title" content="Каждому есть что сказать">
 <meta name="twitter:description" content="<?php echo esc_attr($description); ?>">
 <meta name="twitter:image" content="<?php echo esc_url($og_image); ?>">
-<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261219-upright'); ?>">
+<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261221-draft'); ?>">
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/site.js?v=20261209-v3'); ?>"></script><?php endif; ?>
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/progress.js?v=20261211-net'); ?>"></script><?php endif; ?>
+<?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/media.js?v=20261221'); ?>"></script><?php endif; ?>
 </head>
 <body data-seasonal="<?php echo $seasonal ? 'true' : 'false'; ?>" data-canonical="<?php echo esc_url($base_url . '/'); ?>">
 <a class="skip-link" href="#main">Перейти к содержанию</a>
@@ -65,15 +68,25 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <main id="main">
 <section class="hero wrap" id="about">
 <div class="hero-copy">
-<p class="eyebrow"><?php echo $seasonal ? 'Новогодняя благотворительная кампания «Линки»' : 'Технологии общения и ваша поддержка'; ?></p>
+<?php if (!$seasonal) : ?><p class="eyebrow">Технологии общения и ваша поддержка</p><?php endif; ?>
 <h1>Каждому есть<br>что <em>сказать</em></h1>
-<?php if ($seasonal) : ?><p>В Новый год мы загадываем желания, поздравляем близких, делимся мечтами и произносим друг другу самые важные слова.</p><?php endif; ?>
-<p>Но, к сожалению, не у всех есть возможность самостоятельно рассказать о том, что важно.</p>
-<p>Мы создаём технологии, которые помогают детям и взрослым с тяжёлой инвалидностью выражать себя, учиться, говорить и делать выбор.</p>
-<p class="hero-invitation"><?php echo $seasonal ? 'Давайте вместе сделаем так, чтобы в новом году каждый мог быть услышан.' : 'Давайте вместе сделаем так, чтобы каждый мог быть услышан.'; ?></p>
+<?php if ($seasonal) : ?><p data-copy-id="hero.intro.1">У каждого из нас есть мечты, и каждому есть кого поздравить под Новый год.</p><?php endif; ?>
+<p data-copy-id="hero.intro.2">Неважно, произносим мы слова голосом или набираем на экране — рукой или взглядом. Важно, чтобы нас услышали.</p>
+<p data-copy-id="hero.intro.3">«Линка» создаёт технологии, которые помогают детям и взрослым с речевыми и двигательными нарушениями быть услышанными.</p>
+<?php if ($seasonal) : ?><p class="hero-invitation" data-copy-id="hero.invitation">Давайте вместе сделаем так, чтобы в новом году у каждого человека была возможность шутить, спорить, требовать пирожное, желать спокойной ночи и признаваться в любви.</p><?php else : ?><p class="hero-invitation">Давайте вместе сделаем так, чтобы каждый мог быть услышан.</p><?php endif; ?>
 </div>
-<figure class="hero-portrait">
-<div class="photo-mat"><img data-photo="hero" src="<?php echo esc_url($hero); ?>" width="860" height="720" alt="Улыбающийся мальчик и сотрудница «Линки» на занятии за ноутбуком" fetchpriority="high" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'hero')); ?>"></div>
+<figure class="hero-portrait" id="hero-media" data-newyear-media>
+<div class="photo-mat">
+<img data-photo="hero" src="<?php echo esc_url($hero); ?>" width="1280" height="720" alt="Пользователь программы «Линка» перед экраном компьютера" fetchpriority="high" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'hero')); ?>">
+<?php if ($video_url !== '' && $video_spec !== null) : ?>
+<video data-newyear-video src="<?php echo esc_url($video_url); ?>" poster="<?php echo esc_url($hero); ?>" width="<?php echo esc_attr($video_spec['width']); ?>" height="<?php echo esc_attr($video_spec['height']); ?>" controls muted loop playsinline preload="none" aria-label="Поздравление с помощью программы «Линка»">
+<track kind="captions" srclang="ru" label="Русский" default src="<?php echo esc_url($static_url . '/' . $video_spec['captions_path']); ?>">
+Ваш браузер не поддерживает видео. Текст записи доступен ниже.
+</video>
+<?php endif; ?>
+</div>
+<?php if ($video_url !== '') : ?><div class="media-actions"><button data-newyear-sound type="button" class="button button-outline" aria-pressed="false" hidden>Послушать</button><span data-newyear-media-status role="status" aria-live="polite"></span></div><?php endif; ?>
+<?php if ($seasonal && $video_spec !== null) : ?><details class="media-transcript"><summary>Текст записи</summary><p><?php echo esc_html($video_spec['transcript']); ?></p></details><?php endif; ?>
 <?php if ($seasonal) : ?>
 <svg class="garland holiday" viewBox="0 0 600 100" aria-hidden="true">
 <path d="M5 12Q290 125 595 7" fill="none" stroke="#64745B" stroke-width="1.5"/>
@@ -91,36 +104,37 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <section class="wishes section wrap" aria-labelledby="wishes-title">
 <?php if ($seasonal) : ?><img class="wishes-sprig holiday" src="<?php echo esc_url($asset_url . '/pine-sprig.webp'); ?>" alt="" width="140" height="92"><?php endif; ?>
 <?php if ($seasonal) : ?><span class="wish-stars holiday" aria-hidden="true"><span></span><span></span><span></span><span></span></span><?php endif; ?>
-<h2 id="wishes-title">Такие простые <em>желания</em></h2>
+<h2 id="wishes-title"><span data-copy-id="wishes.title.1">Праздник становится особенным, когда каждый привносит в него</span> <em data-copy-id="wishes.title.2">что-то своё</em></h2>
 <div class="wish-notes">
 <svg class="wish-string" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10Q600 125 1200 10" fill="none" stroke="#8C303C" stroke-width="1.5"/></svg>
 <svg class="wish-string wish-string-second" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10Q600 125 1200 10" fill="none" stroke="#8C303C" stroke-width="1.5"/></svg>
 <?php
-$wishes = ['Самостоятельно выбрать подарок', $seasonal ? 'Выучить и рассказать новогоднее стихотворение' : 'Выучить и рассказать стихотворение', 'Поздравить друга', 'Сказать близким: «Я вас люблю»'];
-$wish_icons = ['gift', 'wish-heart', 'tree', 'wish-heart'];
+$wishes = ['Сам выбирает фильм', 'Решает, что готовить на стол', 'Заказывает подарок', 'Пишет другу поздравление'];
+$wish_icons = ['tree', 'wish-heart', 'gift', 'wish-heart'];
 foreach ($wishes as $index => $wish) : ?>
-<div class="wish-note"><svg class="bow note-bow" aria-hidden="true"><use href="#bow"/></svg><p><?php echo esc_html($wish); ?></p><svg class="wish-icon" aria-hidden="true"><use href="<?php echo esc_attr('#' . $wish_icons[$index]); ?>"/></svg></div>
+<div class="wish-note"><svg class="bow note-bow" aria-hidden="true"><use href="#bow"/></svg><p data-copy-id="<?php echo esc_attr('wishes.item.' . ($index + 1)); ?>"><?php echo esc_html($wish); ?></p><svg class="wish-icon" aria-hidden="true"><use href="<?php echo esc_attr('#' . $wish_icons[$index]); ?>"/></svg></div>
 <?php endforeach; ?>
 </div>
-<div class="centered-copy"><p>То, что для одних является привычной частью жизни, для других может быть заветной мечтой.</p><p class="serif-lead">Благодаря нашей работе эти мечты могут стать реальностью.</p></div>
 </section>
 <section class="technology section" id="technology">
 <div class="wrap technology-layout">
 <div class="technology-photos">
-<figure><img data-photo="people" src="<?php echo esc_url($people); ?>" alt="Девочка со взрослыми выполняет задание на ноутбуке" loading="lazy" width="1100" height="825" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'people')); ?>"></figure>
-<figure><img data-photo="screen" src="<?php echo esc_url($screen); ?>" alt="Дети смотрят на экран ноутбука с заданием в картинках" loading="lazy" width="1100" height="825" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'screen')); ?>"></figure>
+<figure><img data-photo="people" src="<?php echo esc_url($people); ?>" alt="Рисунок: белая часовня с зелёной крышей на холме, поросшем кустами, на фоне голубого неба" loading="lazy" width="696" height="516" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'people')); ?>"></figure>
+<figure class="eye-tree"><img data-photo="screen" src="<?php echo esc_url($screen); ?>" alt="Рисунок: цветущее дерево с пышной зелёной кроной на зелёном холме" loading="lazy" width="1280" height="600" style="<?php echo esc_attr(linka_newyear_photo_style($settings, 'screen')); ?>"></figure>
+<p class="eye-credit" data-copy-id="drawings.credit">Нарисовано взглядом в «Линке». Ваня Смирнов, 10 лет</p>
 </div>
 <div class="technology-content">
-<div class="section-intro"><h2>Технологии, которые <em>меняют жизнь</em></h2><p>Когда привычные способы общения недоступны, на помощь приходят технологии.</p><p>Мы разрабатываем программы, которые учитывают индивидуальные возможности человека и помогают ему взаимодействовать с окружающим миром.</p></div>
+<div class="section-intro"><h2>Технологии, которые <em>меняют жизнь</em></h2><p data-copy-id="technology.intro">Не все люди умеют говорить собственным голосом. Но общение без устной речи существует — его называют альтернативной коммуникацией. «Линка» разрабатывает программы для альтернативной коммуникации.</p></div>
 <div class="technology-stories">
-<article><svg class="technology-icon" aria-hidden="true"><use href="#voice"/></svg><div><h3>Текст становится голосом</h3><p>Программа озвучивает набранный текст, позволяя человеку вести диалог с окружающими.</p></div></article>
-<article><svg class="technology-icon" aria-hidden="true"><use href="#cards"/></svg><div><h3>Изображения становятся словами</h3><p>С помощью карточек можно отвечать на вопросы, выражать желания и рассказывать о своих потребностях.</p></div></article>
-<article><svg class="technology-icon" aria-hidden="true"><use href="#eye"/></svg><div><h3>Взгляд открывает новые возможности</h3><p>Даже если человек не может управлять руками, с помощью взгляда он может выбирать изображения на экране, отвечать на вопросы, выражать свои желания и выполнять учебные задания.</p></div></article>
+<article><svg class="technology-icon" aria-hidden="true"><use href="#voice"/></svg><div><h3>Текст становится голосом</h3><p data-copy-id="technology.story.voice">Пользователь набирает текст удобным ему способом, а программа его озвучивает.</p></div></article>
+<article><svg class="technology-icon" aria-hidden="true"><use href="#cards"/></svg><div><h3>Изображения становятся словами</h3><p data-copy-id="technology.story.cards">Пользователь выбирает карточки с картинками, а программа произносит их вслух.</p></div></article>
+<article><svg class="technology-icon" aria-hidden="true"><use href="#eye"/></svg><div><h3>Взгляд открывает новые возможности</h3><p data-copy-id="technology.story.gaze">Пользователь может управлять программами «Линка» с помощью взгляда.</p></div></article>
 </div>
-<p class="technology-closing serif-lead">За каждой технологией — возможность сделать то, что раньше было недоступно.</p>
+<p class="technology-closing serif-lead" data-copy-id="technology.closing">Каждую нашу разработку — от озвучки текста до игрового джойстика для «Нинтендо», которым можно управлять взглядом, — вдохновил человек, который очень хотел сделать то, что легко удавалось всем остальным людям вокруг него.</p>
 </div>
 </div>
 </section>
+<section class="founder-quote section wrap" data-founder-slot aria-label="Слово основателя"<?php echo empty($settings['founder_visible']) ? ' hidden' : ''; ?>><?php echo linka_newyear_founder_html($settings); ?></section>
 <section class="results section" id="results">
 <div class="wrap results-strip">
 <h2>За каждой цифрой — <br><em>история человека</em></h2>
@@ -147,22 +161,20 @@ if (empty($settings['partners'])) {
 <div class="support-layout wrap">
 <section class="team section">
 <div class="letter">
-<h2><?php echo $seasonal ? 'Друзья, у нас тоже есть новогоднее желание — <em>продолжить своё дело.</em>' : 'Друзья, мы хотим <em>продолжить своё дело.</em>'; ?></h2>
+<h2><?php if ($seasonal) : ?><span data-copy-id="letter.title.1">Друзья, у нас тоже есть новогоднее желание.</span> <em data-copy-id="letter.title.2">Мы хотим продолжать работать.</em><?php else : ?>Друзья, мы хотим <em>продолжить своё дело.</em><?php endif; ?></h2>
 <div class="letter-copy">
-<p><?php echo $seasonal ? 'В новом году мы мечтаем познакомиться с новыми семьями, радоваться вместе с ними первым успехам, совершенствовать наши программы и открывать всё больше возможностей для людей с инвалидностью.' : 'Мы мечтаем познакомиться с новыми семьями, радоваться вместе с ними первым успехам, совершенствовать наши программы и открывать всё больше возможностей для людей с инвалидностью.'; ?></p>
-<?php if ($seasonal) : ?><p class="letter-important"><span>На данном этапе наших средств хватит только на пару месяцев стабильной работы.</span></p><?php endif; ?>
-<p><strong>Поэтому сейчас нам очень нужна ваша поддержка!</strong> Чтобы сохранить команду специалистов, обеспечить работу существующих программ и продолжить развитие наших технологий.</p>
-<p>Каждое ваше пожертвование — это вклад в нашу общую работу и в будущее людей, для которых технологии становятся возможностью общаться, учиться и жить более самостоятельной жизнью.</p>
+<?php if ($seasonal) : ?><p data-copy-id="letter.intro">В наступающем году мы хотим пригласить новых пользователей и разработать новые развивающие приложения «Линка», которыми смогут пользоваться дети и взрослые с речевыми и двигательными нарушениями.</p>
+<p class="letter-important"><span data-copy-id="letter.important">Сейчас у нас есть деньги на два месяца стабильной работы.</span></p><?php else : ?><p>Мы мечтаем познакомиться с новыми семьями, радоваться вместе с ними первым успехам, совершенствовать наши программы и открывать всё больше возможностей для людей с инвалидностью.</p><?php endif; ?>
+<p><strong data-copy-id="letter.support">Поддержите нашу работу пожертвованием!</strong></p>
+<?php if ($seasonal) : ?><p data-copy-id="letter.body">Мы хотим, чтобы с помощью новейших технологий люди с инвалидностью становились более самостоятельными, взрослыми и счастливыми. Если вы нас поддержите, в новом году мы сделаем всё, чтобы наши пользователи делали невозможные для них прежде вещи — иными словами, творили чудеса.</p><?php else : ?><p>Каждое ваше пожертвование — это вклад в нашу общую работу и в будущее людей, для которых технологии становятся возможностью общаться, учиться и жить более самостоятельной жизнью.</p><?php endif; ?>
 <?php if ($seasonal) : ?><p class="serif-lead">Помогите нашему новогоднему желанию сбыться.</p><?php endif; ?>
-<p class="signature">С уважением и благодарностью,<br>команда «Линки»</p>
-<?php echo linka_newyear_founder_html($settings); ?>
+<?php if ($seasonal) : ?><p class="signature"><span data-copy-id="letter.signature.1">С Новым годом!</span><br><span data-copy-id="letter.signature.2">Команда «Линки»</span></p><?php else : ?><p class="signature">С уважением и благодарностью,<br>команда «Линки»</p><?php endif; ?>
 <a class="button letter-action" href="#donate">Поддержать «Линку» <?php echo $heart; ?></a>
 </div>
 </div>
 </section>
 <section class="donate section" id="donate">
-<h2>Станьте частью <em>истории Линки</em></h2>
-<p class="donate-intro">Каждое пожертвование, независимо от суммы, помогает нам продолжать своё дело.</p>
+<h2>Станьте частью <em data-copy-id="donate.title">истории «Линки»</em></h2>
 <?php $progress = $settings['progress'] ?? null; ?>
 <div class="donation-progress" id="donation-progress" data-newyear-progress data-newyear-endpoint="/newyear-progress/">
 <p><span><?php echo $seasonal ? 'Поступило на счёт:' : 'Новогодняя кампания: поступило на счёт:'; ?> <strong data-newyear-collected><?php echo $progress ? esc_html(linka_newyear_money($progress['collected_kopeks'])) : 'Сумма временно недоступна'; ?></strong></span><span data-newyear-goal-wrap<?php echo $progress && $progress['goal_kopeks'] !== null ? '' : ' hidden'; ?>>Цель: <strong data-newyear-goal><?php echo $progress && $progress['goal_kopeks'] !== null ? esc_html(linka_newyear_money($progress['goal_kopeks'])) : ''; ?></strong></span></p>
@@ -179,16 +191,15 @@ if (empty($settings['partners'])) {
 </section>
 </div>
 <section class="share section">
-<div class="wrap share-layout"><div class="share-heading"><svg aria-hidden="true"><use href="#megaphone"/></svg><h2>Добрым делом<br>можно <em>поделиться</em></h2></div><div class="share-copy"><p>Расскажите о нас своим друзьям, коллегам и близким.</p><p>Возможно, именно благодаря вам о Линке узнает семья, которая давно ищет доступный способ общения для своего ребёнка. Или человек, который захочет поддержать наше дело.</p></div><div class="share-actions"><button class="button button-outline" id="native-share" type="button">Поделиться сбором <span aria-hidden="true">↗</span></button><div class="share-links"><a id="share-telegram" href="https://t.me/share/url" target="_blank" rel="noopener noreferrer">Telegram</a><a id="share-vk" href="https://vk.com/share.php" target="_blank" rel="noopener noreferrer">ВКонтакте</a><button type="button" id="copy-link">Скопировать ссылку</button></div><p class="share-status" id="share-status" role="status" aria-live="polite"></p></div></div>
+<div class="wrap share-layout"><div class="share-heading"><svg aria-hidden="true"><use href="#megaphone"/></svg><h2>Добрым делом<br>можно <em>поделиться</em></h2></div><div class="share-copy"><p>Расскажите о нас своим друзьям, коллегам и близким.</p><p data-copy-id="share.body">Возможно, именно благодаря вам о «Линке» узнает семья, которая давно ищет доступный способ общения для родственника или ребенка. Или единомышленник, который захочет поддержать наше дело.</p></div><div class="share-actions"><button class="button button-outline" id="native-share" type="button">Поделиться сбором <span aria-hidden="true">↗</span></button><div class="share-links"><a id="share-telegram" href="https://t.me/share/url" target="_blank" rel="noopener noreferrer">Telegram</a><a id="share-vk" href="https://vk.com/share.php" target="_blank" rel="noopener noreferrer">ВКонтакте</a><button type="button" id="copy-link">Скопировать ссылку</button></div><p class="share-status" id="share-status" role="status" aria-live="polite"></p></div></div>
 </section>
 <section class="farewell section wrap">
 <?php if ($seasonal) : ?><img class="farewell-house holiday" src="<?php echo esc_url($asset_url . '/winter-house.webp'); ?>" alt="" width="290" height="151" loading="lazy"><img class="farewell-trees holiday" src="<?php echo esc_url($asset_url . '/winter-trees.webp'); ?>" alt="" width="229" height="151" loading="lazy"><?php endif; ?>
 <svg class="star" aria-hidden="true"><use href="#star"/></svg>
 <h2><?php echo $seasonal ? 'Время загадывать <em>желания</em>' : 'Пусть каждый будет <em>услышан</em>'; ?></h2>
 <div class="centered-copy">
-<p><?php echo $seasonal ? 'Пусть в новом году будет больше поводов для радости, тёплых встреч, удивительных открытий и долгожданных разговоров.' : 'Пусть будет больше поводов для радости, тёплых встреч, удивительных открытий и долгожданных разговоров.'; ?></p>
-<p>Пусть у каждого будет возможность делиться своими мечтами и воплощать их в жизнь.</p>
-<p>С вашей помощью мы можем продолжать своё дело.</p>
+<p class="wish-big" data-copy-id="farewell.wish">Пусть у каждого случится тот самый разговор, которого ждёшь всю жизнь!</p>
+<p class="help" data-copy-id="farewell.help">С вашей помощью мы сможем продолжать своё дело.</p>
 <?php if ($seasonal) : ?><p class="serif-lead holiday">С Новым годом!</p><?php endif; ?>
 <p class="signature">Ваша команда «Линки» <?php echo $heart; ?></p>
 </div>

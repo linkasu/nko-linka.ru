@@ -2,7 +2,9 @@ newyear.nkolinka.ru {
 	tls /etc/linka/newyear-tls/current/fullchain.pem /etc/linka/newyear-tls/current/private-key.pem
 	header Referrer-Policy no-referrer
 	header X-Content-Type-Options nosniff
-	@assets path_regexp newyearAsset ^/wp-content/mu-plugins/linka-newyear/(style[.]css|site[.]js|progress[.]js|assets/[a-zA-Z0-9_/-]+[.](woff2|webp|jpg|svg))$
+	@captions path /wp-content/mu-plugins/linka-newyear/assets/hero-demo.ru.vtt
+	header @captions Content-Type "text/vtt; charset=utf-8"
+	@assets path_regexp newyearAsset ^/wp-content/mu-plugins/linka-newyear/(style[.]css|site[.]js|progress[.]js|media[.]js|assets/hero-demo[.](mp4|ru[.]vtt)|assets/[a-zA-Z0-9_/-]+[.](woff2|webp|jpg|svg))$
 	handle @assets {
 		reverse_proxy 127.0.0.1:8090 {
 			header_up Host nkolinka.ru

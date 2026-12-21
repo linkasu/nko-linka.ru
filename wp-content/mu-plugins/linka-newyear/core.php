@@ -7,7 +7,7 @@ function linka_newyear_settings(): array
 {
     return array_replace([
         'seasonal' => true, 'total' => '', 'total_date' => '', 'goal' => '',
-        'hero' => '', 'people' => '', 'screen' => '',
+        'hero' => '', 'people' => '', 'screen' => '', 'hero_video_id' => 0,
         'hero_scale' => 1, 'hero_x' => 50, 'hero_y' => 0,
         'copy' => [], 'supporters' => '', 'partners' => [], 'socials' => [], 'amounts' => [500, 1000, 2000, 3000, 5000],
     ], linka_newyear_founder_defaults(), (array) get_option('linka_newyear_settings', []));
@@ -51,7 +51,7 @@ function linka_newyear_founder_input(array $input, array $current): ?array
         }
     }
     $paragraphs = $input['founder_paragraphs'] ?? [];
-    if (!is_array($paragraphs) || count($paragraphs) !== 4) {
+    if (!is_array($paragraphs) || !in_array(count($paragraphs), [3, 4], true)) {
         return null;
     }
     $result['founder_paragraphs'] = [];
@@ -312,6 +312,75 @@ function linka_newyear_photo_input(array $input, array $current): ?array
     return $photos;
 }
 
+/** A missing/partial release disables video, never the donation form or local NET. */
+function linka_newyear_video_manifest(): ?array
+{
+    static $loaded = false, $video = null;
+    if ($loaded) {
+        return $video;
+    }
+    $loaded = true;
+    try {
+        $json = @file_get_contents(__DIR__ . '/draft-20261221.json', false, null, 0, 65537);
+        if (!is_string($json) || strlen($json) > 65536) {
+            return null;
+        }
+        $draft = json_decode($json, true, 32, JSON_THROW_ON_ERROR);
+        if (($draft['version'] ?? null) !== 1 || !is_array($draft['assets'] ?? null)
+            || !is_string($draft['hero_video_transcript'] ?? null)
+            || trim($draft['hero_video_transcript']) === '' || mb_strlen($draft['hero_video_transcript']) > 4000) {
+            return null;
+        }
+        $assets = array_column($draft['assets'], null, 'key');
+        $item = $assets['video'] ?? [];
+        $captions = $assets['captions'] ?? [];
+        if (($item['path'] ?? '') !== 'assets/hero-demo.mp4' || ($item['mime'] ?? '') !== 'video/mp4'
+            || !is_string($item['sha256'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D', $item['sha256'])
+            || !is_int($item['width'] ?? null) || !is_int($item['height'] ?? null)
+            || min($item['width'], $item['height']) < 1 || max($item['width'], $item['height']) > 16384
+            || ($captions['path'] ?? '') !== 'assets/hero-demo.ru.vtt'
+            || ($captions['mime'] ?? '') !== 'text/vtt'
+            || !is_file(__DIR__ . '/' . $captions['path'])) {
+            return null;
+        }
+        $video = ['sha256' => $item['sha256'], 'width' => $item['width'], 'height' => $item['height'],
+            'transcript' => $draft['hero_video_transcript'], 'captions_path' => $captions['path']];
+        return $video;
+    } catch (Throwable $error) {
+        return null;
+    }
+}
+
+function linka_newyear_media_input(array $input, array $current): ?array
+{
+    if (!isset($input['hero_video_present'])) {
+        return ['hero_video_id' => (int) ($current['hero_video_id'] ?? 0)];
+    }
+    $id = filter_var($input['hero_video_id'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+    if ($id === false) {
+        return null;
+    }
+    if ($id && (!current_user_can('edit_post', $id) || linka_newyear_video_url(['hero_video_id' => $id]) === '')) {
+        return null;
+    }
+    return ['hero_video_id' => $id];
+}
+
+function linka_newyear_video_url(array $settings): string
+{
+    $id = (int) ($settings['hero_video_id'] ?? 0);
+    if (!$id) {
+        return '';
+    }
+    $manifest = linka_newyear_video_manifest();
+    if ($manifest === null || get_post_type($id) !== 'attachment' || get_post_mime_type($id) !== 'video/mp4'
+        || get_post_meta($id, '_linka_newyear_draft_sha256', true) !== $manifest['sha256']) {
+        return '';
+    }
+    $url = wp_get_attachment_url($id);
+    return is_string($url) && in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true) ? $url : '';
+}
+
 function linka_newyear_tables(): array
 {
     global $wpdb;
@@ -451,9 +520,10 @@ function linka_newyear_html(bool $preview = false): string
         $document = new DOMDocument();
         $previous = libxml_use_internal_errors(true);
         $document->loadHTML('<?xml encoding="UTF-8">' . $html);
-        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal" or @id="founder-photo-credit" or @id="donation-progress"])]') as $node) {
+        foreach ((new DOMXPath($document))->query('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal" or @id="founder-photo-credit" or @id="donation-progress" or @id="hero-media"])]') as $node) {
             $key = linka_newyear_copy_key($node);
-            $value = $settings['copy'][$key] ?? $settings['copy'][hash('sha256', trim($node->nodeValue))] ?? '';
+            $value = $settings['copy'][$key] ?? (linka_newyear_copy_id($node) === null
+                ? ($settings['copy'][hash('sha256', trim($node->nodeValue))] ?? '') : '');
             if ($value !== '') {
                 preg_match('/^(\s*)(.*?)(\s*)$/us', $node->nodeValue, $parts);
                 $node->nodeValue = ($parts[1] ?? '') . $value . ($parts[3] ?? '');
@@ -474,7 +544,22 @@ function linka_newyear_html(bool $preview = false): string
 
 function linka_newyear_copy_key(DOMNode $node): string
 {
+    $id = linka_newyear_copy_id($node);
+    if ($id !== null) {
+        return hash('sha256', 'v2|' . $id);
+    }
     return hash('sha256', $node->getNodePath() . '|' . trim($node->nodeValue));
+}
+
+function linka_newyear_copy_id(DOMNode $node): ?string
+{
+    for ($parent = $node->parentNode; $parent instanceof DOMElement; $parent = $parent->parentNode) {
+        if ($parent->hasAttribute('data-copy-id')) {
+            $id = $parent->getAttribute('data-copy-id');
+            return preg_match('/^[a-z][a-z0-9.-]{0,79}$/D', $id) ? $id : null;
+        }
+    }
+    return null;
 }
 
 function linka_newyear_route(): void

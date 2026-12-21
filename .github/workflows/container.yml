@@ -166,15 +166,18 @@ jobs:
             php tests/newyear-photos.php
             php -l scripts/newyear-originals.php
             php -l scripts/newyear-founder.php'
+          docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint php "$LOCAL_IMAGE" -l scripts/newyear-draft.php
           node --check wp-content/mu-plugins/linka-newyear/site.js
           node --check wp-content/mu-plugins/linka-newyear/form.js
           node --check tests/newyear-form.browser.js
           node --check wp-content/mu-plugins/linka-newyear/editor.js
           node --check wp-content/mu-plugins/linka-newyear/links.js
           node --check wp-content/mu-plugins/linka-newyear/progress.js
+          node --check wp-content/mu-plugins/linka-newyear/media.js
           node --check tests/newyear-editor.cjs
           node --test tests/campaign-public.test.mjs
           node --test tests/newyear-progress.test.mjs
+          node --test tests/newyear-media.test.mjs
           docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint sh "$LOCAL_IMAGE" -ec '
             for test in state admin payments public; do php -d zend.assertions=1 "tests/campaign-$test.php"; done'
           docker run -d --name newyear-editor-ci --network host \
@@ -194,7 +197,8 @@ jobs:
             php /usr/local/share/linka-newyear/founder.php --check
             php /usr/local/share/linka-newyear/founder.php --apply
             php /usr/local/share/linka-newyear/founder.php --apply
-            php -d zend.assertions=1 /tests/newyear-photos-integration.php
+             php -d zend.assertions=1 /tests/newyear-photos-integration.php
+             php -d zend.assertions=1 /tests/newyear-draft-integration.php
             chown -R www-data:www-data /var/www/html/wp-content/uploads
             export YOOKASSA_RECURRING_ENABLED=true
             exec apache2-foreground'
@@ -214,6 +218,11 @@ jobs:
           npm install --prefix "$NEWYEAR_BROWSER_TOOLS" --no-save playwright
           "$NEWYEAR_BROWSER_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
           node tests/newyear-editor.cjs
+          expected="$(docker exec newyear-editor-ci php -r 'define("DISABLE_WP_CRON",true); require "/var/www/html/wp-load.php"; echo hash("sha256",serialize(get_option("linka_newyear_settings")));')"
+          docker exec newyear-editor-ci php /usr/local/share/linka-newyear/draft.php --check --expected-settings-sha256="$expected"
+          docker exec newyear-editor-ci php /usr/local/share/linka-newyear/draft.php --apply --expected-settings-sha256="$expected"
+          docker exec newyear-editor-ci php /usr/local/share/linka-newyear/draft.php --apply --expected-settings-sha256="$expected"
+          node tests/newyear-draft.browser.cjs
 
       - name: Save photo editor screenshots
         if: always()

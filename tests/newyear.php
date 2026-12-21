@@ -102,4 +102,12 @@ ny_check($wpdb->queries === $queries_before_progress && $wpdb->rows === $rows_be
 $_GET = [];
 $ny_totals = new stdClass();
 ny_check(ny_response('GET')->status === 503 && !isset(ny_response('GET')->body['collected_kopeks']), 'Read error must not publish zero.');
-echo "Newyear attribution checks passed\n";
+ny_check(function_exists('linka_newyear_copy_id'), 'Semantic copy identity is required before rearranging sections.');
+$copy_doc = new DOMDocument();
+$copy_doc->loadHTML('<div><p data-copy-id="hero.intro.1">Original</p><p>Original</p></div>');
+$copy_nodes = (new DOMXPath($copy_doc))->query('//p/text()');
+ny_check(linka_newyear_copy_key($copy_nodes->item(0)) === hash('sha256', 'v2|hero.intro.1'), 'A semantic copy key must not depend on path or wording.');
+ny_check(linka_newyear_copy_id($copy_nodes->item(1)) === null, 'Unmarked legacy text must retain its old identity.');
+$copy_nodes->item(0)->nodeValue = 'Edited';
+ny_check(linka_newyear_copy_key($copy_nodes->item(0)) === hash('sha256', 'v2|hero.intro.1'), 'Editing a marked leaf must retain its key.');
+echo "Newyear attribution and semantic copy checks passed\n";

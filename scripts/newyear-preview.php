@@ -35,6 +35,12 @@ function get_option($key, $default = false) {
         return $default;
     }
     $settings = ['seasonal' => ($_GET['seasonal'] ?? '1') !== '0', 'total' => '0', 'goal' => '1500000', 'total_date' => '2026-12-09'];
+    foreach (['hero' => 'hero-poster.jpg', 'people' => 'eye-drawing-church.jpg', 'screen' => 'eye-drawing-tree.jpg', 'founder' => 'original-founder.jpg'] as $name => $file) {
+        $settings[$name] = content_url('/mu-plugins/linka-newyear/assets/' . $file);
+    }
+    $draft = json_decode(file_get_contents(dirname(__DIR__) . '/wp-content/mu-plugins/linka-newyear/draft-20261221.json'), true);
+    $settings['founder_visible'] = true;
+    $settings['founder_paragraphs'] = $draft['founder_paragraphs'];
     if (($_GET['photos'] ?? '') === '1') {
         foreach (['hero', 'people', 'screen'] as $name) {
             $settings[$name] = content_url('/mu-plugins/linka-newyear/assets/tech-screen.webp');

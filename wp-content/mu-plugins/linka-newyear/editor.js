@@ -28,7 +28,7 @@
             if (save) save.disabled = busy;
             root.setAttribute('aria-busy', String(busy));
             fields.forEach(function (field) {
-                field.querySelectorAll('[data-photo-action]').forEach(function (button) {
+                field.querySelectorAll('[data-photo-action], [data-video-action]').forEach(function (button) {
                     const needsSource = ['crop', 'restore'].includes(button.dataset.photoAction);
                     button.disabled = busy || (needsSource && !Number(input(field, '-original-id').value));
                 });
@@ -63,11 +63,12 @@
         function renderFounder(field) {
             const doc = preview && preview.contentDocument;
             if (!doc) return;
-            const action = doc.querySelector('.letter-action');
-            if (!action) return;
+            const slot = doc.querySelector('[data-founder-slot]');
+            if (!slot) return;
             const previous = doc.getElementById('founder-appeal');
             if (previous) previous.remove();
             const visible = document.getElementById('ny-founder-visible').checked;
+            slot.hidden = !visible;
             const url = input(field).value;
             const credit = doc.getElementById('founder-photo-credit');
             if (credit) {
@@ -114,7 +115,7 @@
             signature.append(strong, role);
             copy.append(signature);
             block.append(copy);
-            action.before(block);
+            slot.append(block);
         }
 
         function render(field) {
@@ -387,6 +388,27 @@
                 });
             });
             render(field);
+        });
+        root.querySelectorAll('[data-video-action]').forEach(button => {
+            button.addEventListener('click', () => {
+                if (busy) return;
+                const id = document.getElementById('ny-hero-video-id');
+                const note = document.getElementById('ny-video-status');
+                const selected = value => {
+                    id.value = String(value);
+                    dirty = true;
+                    note.textContent = value ? `Видео: ${value}. Сохраните изменения.` : 'Видео отключено. Сохраните изменения.';
+                };
+                if (button.dataset.videoAction === 'clear') return selected(0);
+                if (!window.wp || !wp.media) return announce('Медиатека WordPress недоступна.');
+                const picker = wp.media({ title: 'Согласованный ролик с субтитрами', library: { type: 'video/mp4' }, multiple: false });
+                picker.on('select', () => {
+                    const item = picker.state().get('selection').first()?.toJSON();
+                    if (!validAttachment(item) || item.mime !== 'video/mp4') return announce('Выберите MP4.');
+                    selected(item.id);
+                });
+                picker.open();
+            });
         });
         root.querySelectorAll('[data-preview-width]').forEach(function (button) {
             button.addEventListener('click', function () {

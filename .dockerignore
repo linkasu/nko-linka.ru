@@ -8,6 +8,7 @@ content
 scripts/*
 !scripts/newyear-originals.php
 !scripts/newyear-founder.php
+!scripts/newyear-draft.php
 backups
 remote
 tmp

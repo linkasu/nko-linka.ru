@@ -90,15 +90,15 @@ $document = new DOMDocument();
 $xpath = new DOMXPath($document);
 ny_check(!str_contains($xpath->query('//body')->item(0)->textContent, 'LINK'), 'Public brand copy must use Cyrillic, not the technical Latin name.');
 ny_check($xpath->evaluate('normalize-space(//section[@id="results"]//h2)') === 'За каждой цифрой — история человека', 'Nina’s direct heading correction takes precedence over the archived copy.');
-ny_check($xpath->query('//p[text()="Благодаря нашей работе эти мечты могут стать реальностью."]')->length === 1, 'The wishes conclusion must match the final approved copy.');
+ny_check($xpath->query('//*[@data-copy-id="wishes.item.1" and text()="Сам выбирает фильм"]')->length === 1, 'The wishes must match the approved December 21 copy.');
 ny_check($xpath->evaluate('normalize-space(//p[@class="results-intro"])') === 'Программами «Линка» уже пользуются тысячи людей.', 'The results introduction must match the final copy.');
-ny_check($xpath->evaluate('normalize-space(//section[@id="donate"]/h2)') === 'Станьте частью истории Линки', 'The donation heading must match the final copy.');
+ny_check($xpath->evaluate('normalize-space(//section[@id="donate"]/h2)') === 'Станьте частью истории «Линки»', 'The donation heading must match the final copy.');
 ny_check($xpath->query('//footer//a[@href="mailto:nb@nkolinka.ru"]')->length === 1, 'Only the public footer contact must use the approved new email.');
 ny_check($xpath->query('//p[@class="statistic-description"]')->length === 2, 'Both confirmed programs must explain their purpose.');
 ny_check(!str_contains($html, 'club82453180') && str_contains($html, 'https://vk.com/share.php'), 'Remove the unconfirmed group, not the independent VK sharing action.');
 ny_check(str_ends_with($xpath->query('//div[@class="footer-registration"]/p[last()]/text()')->item(0)->getNodePath(), '/p[3]/text()'), 'Removing the community link must not invalidate an unchanged footer text key.');
 ny_check($xpath->query('//div[@class="technology-photos"]/figure/img')->length === 2, 'Both technology photographs must remain in evergreen mode.');
-ny_check($xpath->query('//img[@alt="Дети смотрят на экран ноутбука с заданием в картинках"]')->length === 1, 'The screen photo must have its approved description.');
+ny_check($xpath->query('//img[@data-photo="screen" and starts-with(@alt,"Рисунок: цветущее дерево")]')->length === 1, 'The second drawing must have its approved description.');
 ny_check($xpath->query('//div[@class="letter-copy"]/p[@class="signature"]/following-sibling::a[@href="#donate"]')->length === 1, 'The team letter must end with an anchor to the existing form.');
 ny_check($xpath->query('//section[contains(@class,"farewell")]//a[@href="#donate"]')->length === 0, 'The final greeting must not gain a payment CTA.');
 $form = linka_nko_render_donation_fields(null, true);
@@ -204,21 +204,21 @@ ny_check($screen !== null && $screen->getAttribute('src') === 'https://example.t
     && $screen->getAttribute('style') === linka_newyear_photo_style(linka_newyear_settings(), 'screen'), 'The configured screen photo and framing must render independently.');
 ny_check((new DOMXPath($document))->query('//p[@class="letter-important"]/svg')->length === 0, 'The letter emphasis must not contain a warning/calendar icon.');
 update_option('linka_newyear_settings', ['seasonal' => true, 'copy' => [
-    hash('sha256', 'Поэтому сейчас нам очень нужна ваша поддержка!') => 'Тест <script>alert(1)</script>',
+    hash('sha256', 'v2|letter.support') => 'Тест <script>alert(1)</script>',
 ]], false);
 $html = linka_newyear_html();
 ny_check(str_contains($html, '&lt;script&gt;') && !str_contains($html, '<script>alert(1)</script>'), 'Edited copy must remain text, not executable markup.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);
 $document = new DOMDocument();
 @$document->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
-$nodes = (new DOMXPath($document))->query('//em[text()="желания"]');
-ny_check($nodes->length === 2, 'The fixture must cover equal words in two headings.');
-$key = linka_newyear_copy_key($nodes->item(0)->firstChild);
-update_option('linka_newyear_settings', ['seasonal' => true, 'copy' => [$key => 'пожелания']], false);
+$nodes = (new DOMXPath($document))->query('//a[@class="wordmark"]/text()[normalize-space(.)="Линка"]');
+ny_check($nodes->length === 2, 'The fixture must cover equal legacy words in different locations.');
+$key = linka_newyear_copy_key($nodes->item(0));
+update_option('linka_newyear_settings', ['seasonal' => true, 'copy' => [$key => 'Линка CI']], false);
 $html = linka_newyear_html();
 @$document->loadHTML('<?xml encoding="UTF-8">' . $html);
 $xpath = new DOMXPath($document);
-ny_check($xpath->query('//em[text()="пожелания"]')->length === 1 && $xpath->query('//em[text()="желания"]')->length === 1, 'Editing one heading must not change another heading with equal words.');
+ny_check($xpath->query('//a[@class="wordmark"]/text()[normalize-space(.)="Линка CI"]')->length === 1 && $xpath->query('//a[@class="wordmark"]/text()[normalize-space(.)="Линка"]')->length === 1, 'Editing one legacy leaf must not change another equal word.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);
 $baseline = new DOMDocument();
 @$baseline->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());

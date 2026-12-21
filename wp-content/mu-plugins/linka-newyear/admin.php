@@ -18,6 +18,10 @@ function linka_newyear_admin(): void
         check_admin_referer('linka_newyear_settings');
         $input = wp_unslash($_POST);
         $photos = linka_newyear_photo_input($input, $settings);
+        $media = linka_newyear_media_input($input, $settings);
+        if ($photos !== null && $media !== null) {
+            $photos = array_replace($photos, $media);
+        }
         $founder = linka_newyear_founder_input($input, $settings);
         $supporters = $input['supporters'] ?? $settings['supporters'];
         $links = [];
@@ -30,14 +34,16 @@ function linka_newyear_admin(): void
         $goal = is_string($input['goal'] ?? null) ? trim($input['goal']) : '';
         $amounts = linka_newyear_amounts(is_string($input['amounts'] ?? null) ? $input['amounts'] : '');
         $valid_date = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-        if ($photos === null) {
+        if ($media === null) {
+            echo '<div class="notice notice-error"><p>Выберите согласованный MP4 с подготовленными субтитрами или отключите видео. Изменения не сохранены.</p></div>';
+        } elseif ($photos === null) {
             echo '<div class="notice notice-error"><p>Выберите доступную фотографию JPEG, PNG или WebP из медиатеки. Масштаб должен быть от 100 до 200%, положение — от 0 до 100%. Изменения не сохранены.</p></div>';
         } elseif (isset($input['save_photos'])) {
             $settings = array_replace($settings, $photos);
             update_option('linka_newyear_settings', array_replace((array) get_option('linka_newyear_settings', []), $photos), false);
             echo '<div class="notice notice-success"><p>Фотографии сохранены. Остальные настройки страницы не изменены.</p></div>';
         } elseif ($founder === null) {
-            echo '<div class="notice notice-error"><p>Проверьте обращение основателя: четыре абзаца до 2000 символов, имя до 160, подпись до 240. Для видимого блока заполните все поля. Изменения не сохранены.</p></div>';
+            echo '<div class="notice notice-error"><p>Проверьте обращение основателя: три или четыре абзаца до 2000 символов, имя до 160, подпись до 240. Для видимого блока заполните все поля. Изменения не сохранены.</p></div>';
         } elseif (in_array(null, $links, true)) {
             echo '<div class="notice notice-error"><p>Проверьте партнёров и соцсети: не более 20 записей каждого типа, корректные http(s)-ссылки и изображения. Видимой записи нужно название, соцсети — также ссылка. Изменения не сохранены.</p></div>';
         } elseif (!is_string($supporters) || strlen($supporters) > 20000) {
@@ -104,7 +110,7 @@ function linka_newyear_admin(): void
     require __DIR__ . '/landing.php';
     $document->loadHTML('<?xml encoding="UTF-8">' . ob_get_clean());
     $seen = [];
-    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal" or @id="donation-progress"])]') as $node) {
+    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::svg) and not(ancestor::*[@id="supporters" or @id="socials" or @id="founder-appeal" or @id="donation-progress" or @id="hero-media"])]') as $node) {
         $text = trim($node->nodeValue);
         if (mb_strlen($text) < 2 || is_numeric(str_replace(' ', '', $text))) {
             continue;
@@ -114,7 +120,8 @@ function linka_newyear_admin(): void
             continue;
         }
         $seen[$key] = true;
-        echo '<p style="max-width:850px"><label><span>' . esc_html(mb_strimwidth($text, 0, 130, '…')) . '</span><textarea class="large-text" rows="2" name="copy[' . $key . ']">' . esc_textarea($saved_copy[$key] ?? $saved_copy[hash('sha256', $text)] ?? $text) . '</textarea></label></p>';
+        $value = $saved_copy[$key] ?? (linka_newyear_copy_id($node) === null ? ($saved_copy[hash('sha256', $text)] ?? $text) : $text);
+        echo '<p style="max-width:850px"><label><span>' . esc_html(mb_strimwidth($text, 0, 130, '…')) . '</span><textarea class="large-text" rows="2" name="copy[' . $key . ']">' . esc_textarea($value) . '</textarea></label></p>';
     }
     libxml_clear_errors();
     libxml_use_internal_errors($previous);
@@ -172,14 +179,18 @@ function linka_newyear_photo_editor(array $settings): void
 {
     echo '<section id="ny-photo-editor"><h2>Фотографии и предпросмотр</h2>';
     echo '<p>Загрузите оригинал или выберите его из медиатеки. Обрезка создаёт отдельную копию — исходник не меняется. Рамки, гирлянда, веточки и звёзды остаются отдельными.</p>';
-    echo '<p>Для главного фото оставьте в фокусе мальчика и сотрудницу. Используйте только обычное кадрирование, без изменения людей и дорисовывания фона.</p>';
+    echo '<p>Постер служит резервным изображением для видео. Не обрезайте лица и рисунки; исходные файлы сохраняются. Видео и звук не воспроизводятся в предпросмотре.</p>';
     echo '<noscript><p>Для медиатеки и живого предпросмотра необходимо включить JavaScript.</p></noscript>';
     echo '<div class="ny-editor-layout"><div class="ny-editor-controls">';
-    foreach (['hero' => 'Главное фото', 'people' => 'Девочка со взрослыми', 'screen' => 'Экран программы', 'founder' => 'Личное обращение Ивана'] as $name => $label) {
+    foreach (['hero' => 'Постер / резервное фото', 'people' => 'Рисунок: часовня', 'screen' => 'Рисунок: дерево', 'founder' => 'Личное обращение Ивана'] as $name => $label) {
         $default_url = linka_newyear_photo_url([], $name);
         $url = linka_newyear_photo_url($settings, $name);
         $credit = $name === 'founder' ? wp_strip_all_tags(linka_newyear_founder_credit($settings)) : '';
         echo '<fieldset data-photo="' . $name . '" data-default-url="' . esc_url($default_url) . '" data-credit="' . esc_attr($credit) . '"><legend>' . esc_html($label) . '</legend>';
+        if ($name === 'hero') {
+            echo '<input type="hidden" name="hero_video_present" value="1"><input type="hidden" id="ny-hero-video-id" name="hero_video_id" value="' . (int) $settings['hero_video_id'] . '">';
+            echo '<p>Только согласованный ролик с подготовленными субтитрами. Другие MP4 требуют отдельной подготовки и не сохранятся.</p><p><button class="button" type="button" data-video-action="select">Выбрать ролик</button> <button class="button" type="button" data-video-action="clear">Без видео</button></p><p id="ny-video-status" role="status">Видео: ' . ((int) $settings['hero_video_id'] ?: 'не выбрано') . '</p>';
+        }
         if ($name === 'founder') {
             echo '<input type="hidden" name="founder_present" value="1"><input type="hidden" name="founder_visible" value="0"><p><label><input id="ny-founder-visible" data-founder-field type="checkbox" name="founder_visible" value="1" ' . checked($settings['founder_visible'], true, false) . '> Показывать обращение</label></p>';
             foreach (['name' => ['Имя', 160], 'role' => ['Подпись', 240]] as $key => [$title, $limit]) {
