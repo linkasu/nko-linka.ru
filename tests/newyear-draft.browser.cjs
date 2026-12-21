@@ -23,7 +23,7 @@ const publicSite = 'https://newyear.nkolinka.ru';
                 const target = url.pathname === '/' ? '/newyear/' : url.pathname;
                 const response = await route.fetch({ url: local + target + url.search });
                 if (response.headers()['content-type']?.includes('text/html')) {
-                    return route.fulfill({ response, body: (await response.text()).replaceAll(local, publicSite) });
+                    return route.fulfill({ response, body: (await response.text()).replaceAll(local + '/wp-content/', publicSite + '/wp-content/') });
                 }
                 if (url.pathname.endsWith('/site.js')) return route.fulfill({ response,
                     body: (await response.text()).replaceAll('https://nkolinka.ru', local) });

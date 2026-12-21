@@ -263,7 +263,7 @@ $final = new DOMDocument();
 @$final->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
 $wish_texts = [];
 foreach ((new DOMXPath($final))->query('//div[@class="wish-note"]/p') as $node) $wish_texts[] = $node->textContent;
-ny_check($wish_texts === ['Самостоятельно выбрать подарок', 'Выучить и рассказать новогоднее стихотворение', 'Поздравить друга', 'Сказать близким: «Я вас люблю»'], 'All four final wishes must match exactly, without trailing periods.');
+ny_check($wish_texts === ['Сам выбирает фильм', 'Решает, что готовить на стол', 'Заказывает подарок', 'Пишет другу поздравление'], 'All four December 21 wishes must match exactly, without trailing periods.');
 $before_founder = get_option('linka_newyear_settings');
 $base_founder_doc = new DOMDocument();
 @$base_founder_doc->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
@@ -285,7 +285,9 @@ ny_check($paragraphs === [
 ], 'Founder paragraphs must match COPY.md exactly.');
 ny_check($fx->evaluate('normalize-space(//*[@class="founder-signature"]/strong)') === 'Иван Бакаидов'
     && $fx->evaluate('normalize-space(//*[@class="founder-signature"]/span)') === 'Основатель АНО «Линка», программист с ДЦП', 'Founder signature must match approved copy.');
-ny_check($fx->query('//div[@class="letter-copy"]/p[@class="signature"]/following-sibling::*[1][@id="founder-appeal"]/following-sibling::*[1][contains(@class,"letter-action")]')->length === 1, 'Founder appeal must be inside the letter after its signature and before the existing CTA.');
+ny_check($fx->query('//*[@data-founder-slot]/*[@id="founder-appeal"]')->length === 1
+    && $fx->query('//*[@data-founder-slot]/following-sibling::*[1][@id="results"]')->length === 1,
+    'Founder appeal must occupy its own slot immediately before the results.');
 ny_check($fx->query('//*[@id="founder-appeal"]//figure | //*[@id="founder-appeal"]//h2 | //*[@id="founder-appeal"]//a')->length === 0, 'Without a portrait no placeholder, extra heading or CTA may appear.');
 ny_check($fx->query('//footer/*[@id="founder-photo-credit" and @hidden]')->length === 1
     && $fx->evaluate('normalize-space(//*[@id="founder-photo-credit"])') === '', 'Text-only appeal must not show photo attribution.');
