@@ -122,6 +122,8 @@ foreach (['hero','people','screen','founder'] as $name) {
     foreach (['','_id','_original_id','_scale','_x','_y'] as $suffix) $photo_keys[$name . $suffix] = true;
 }
 $photo_keys['founder_alt'] = true;
+$photo_keys['hero_video_id'] = true;
+photo_check(($after['hero_video_id'] ?? 0) === ($before['hero_video_id'] ?? 0), 'Legacy photo-only saving must preserve the selected video.');
 photo_check(array_diff_key($before, $photo_keys) === array_diff_key($after, $photo_keys), 'Photo-only saving must not rewrite financial, seasonal or copy settings.');
 photo_check($after['hero_id'] === $cropped['id'] && $after['hero_original_id'] === $original
     && $after['hero_scale'] === 1.25 && $after['hero_x'] === 25 && $after['hero_y'] === 75, 'Photo settings were not persisted.');

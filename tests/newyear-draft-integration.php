@@ -25,6 +25,13 @@ $existing = get_posts(['post_type' => 'attachment', 'posts_per_page' => -1, 'fie
     'meta_key' => '_linka_newyear_draft_sha256']);
 $manifest_file = ABSPATH . 'wp-content/mu-plugins/linka-newyear/draft-20261221.json';
 $original_manifest = file_get_contents($manifest_file);
+$captions_file = ABSPATH . 'wp-content/mu-plugins/linka-newyear/assets/hero-demo.ru.vtt';
+$original_captions = file_get_contents($captions_file);
+$runtime_video = static function (): bool {
+    $code = 'define("ABSPATH","/unused/"); require ' . var_export(ABSPATH . 'wp-content/mu-plugins/linka-newyear/core.php', true)
+        . '; echo json_encode(linka_newyear_video_manifest() !== null);';
+    return shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code)) === 'true';
+};
 $managed_slugs = array_map(static fn(array $a): string => 'linka-newyear-draft-' . substr($a['sha256'], 0, 40),
     array_filter(json_decode($original_manifest, true)['assets'], static fn(array $a): bool => $a['key'] !== 'captions'));
 $tables = linka_nko_donation_tables();
@@ -51,6 +58,11 @@ try {
     $start['copy'][hash('sha256', 'Old legacy text')] = 'Keep this old edit';
     update_option('linka_newyear_settings', $start, false);
     $expected = hash('sha256', serialize($start));
+    draft_check($runtime_video(), 'Approved captions must enable the video manifest.');
+    file_put_contents($captions_file, $original_captions . 'Corrupted captions');
+    draft_check(!$runtime_video(), 'Corrupted captions must disable video without breaking the page.');
+    draft_reject(static fn() => linka_newyear_apply_draft('--check', $expected));
+    file_put_contents($captions_file, $original_captions);
     draft_check(linka_newyear_apply_draft('--check', $expected)['changed']
         && get_option('linka_newyear_settings') === $start, 'Dry-run mutated settings.');
     draft_reject(static fn() => linka_newyear_apply_draft('--apply', str_repeat('0', 64)));
@@ -152,6 +164,7 @@ try {
         remove_filter('update_post_metadata', $meta_fault);
     }
     file_put_contents($manifest_file, $original_manifest);
+    file_put_contents($captions_file, $original_captions);
     update_option('linka_newyear_settings', $raw, false);
     $fresh = get_posts(['post_type' => 'attachment', 'posts_per_page' => -1, 'fields' => 'ids',
         'post_name__in' => $managed_slugs]);

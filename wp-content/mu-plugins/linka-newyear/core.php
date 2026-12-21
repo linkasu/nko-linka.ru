@@ -340,7 +340,9 @@ function linka_newyear_video_manifest(): ?array
             || min($item['width'], $item['height']) < 1 || max($item['width'], $item['height']) > 16384
             || ($captions['path'] ?? '') !== 'assets/hero-demo.ru.vtt'
             || ($captions['mime'] ?? '') !== 'text/vtt'
-            || !is_file(__DIR__ . '/' . $captions['path'])) {
+            || !is_string($captions['sha256'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D', $captions['sha256'])
+            || !is_file(__DIR__ . '/' . $captions['path'])
+            || hash_file('sha256', __DIR__ . '/' . $captions['path']) !== $captions['sha256']) {
             return null;
         }
         $video = ['sha256' => $item['sha256'], 'width' => $item['width'], 'height' => $item['height'],
