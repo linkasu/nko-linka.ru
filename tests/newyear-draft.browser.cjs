@@ -3,6 +3,7 @@ const path = require('node:path');
 const { chromium } = require(path.join(process.env.NEWYEAR_BROWSER_TOOLS, 'node_modules/playwright'));
 const local = 'http://127.0.0.1:8080';
 const publicSite = 'https://newyear.nkolinka.ru';
+const formSite = 'https://nkolinka.ru';
 
 (async () => {
     const browser = await chromium.launch();
@@ -10,7 +11,12 @@ const publicSite = 'https://newyear.nkolinka.ru';
     const forbidden = [];
     async function context(options = {}) {
         const ctx = await browser.newContext({ viewport: { width: 390, height: 1000 }, reducedMotion: 'reduce', ...options });
-        ctx.on('page', page => page.on('pageerror', error => errors.push(error.message)));
+        ctx.on('page', page => {
+            page.on('pageerror', error => errors.push(error.message));
+            page.on('console', message => {
+                if (message.type() === 'error') console.error('Browser fixture:', message.text());
+            });
+        });
         await ctx.route('**/*', async route => {
             const req = route.request();
             const url = new URL(req.url());
@@ -19,14 +25,12 @@ const publicSite = 'https://newyear.nkolinka.ru';
                 forbidden.push(req.url());
                 return route.abort();
             }
-            if (url.origin === publicSite) {
-                const target = url.pathname === '/' ? '/newyear/' : url.pathname;
+            if ([publicSite, formSite].includes(url.origin)) {
+                const target = url.origin === publicSite && url.pathname === '/' ? '/newyear/' : url.pathname;
                 const response = await route.fetch({ url: local + target + url.search });
                 if (response.headers()['content-type']?.includes('text/html')) {
-                    return route.fulfill({ response, body: (await response.text()).replaceAll(local + '/wp-content/', publicSite + '/wp-content/') });
+                    return route.fulfill({ response, body: (await response.text()).replaceAll(local, formSite) });
                 }
-                if (url.pathname.endsWith('/site.js')) return route.fulfill({ response,
-                    body: (await response.text()).replaceAll('https://nkolinka.ru', local) });
                 return route.fulfill({ response });
             }
             if (url.origin === local) return route.continue();
