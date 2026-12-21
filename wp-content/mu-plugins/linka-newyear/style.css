@@ -81,7 +81,6 @@ em{font-style:normal;font-weight:inherit;color:inherit}
 .hero-star{position:absolute;right:5px;top:4px;width:51px;height:51px;transform:rotate(12deg)}
 .wishes{position:relative;text-align:center;padding-top:0;padding-bottom:10px}
 .wishes h2{font-size:clamp(32px,3.3vw,41px)}
-.wishes-sprig{position:absolute;left:20px;top:17px;width:150px;height:auto;pointer-events:none;transform:rotate(-7deg)}
 .wish-stars{position:absolute;inset:10px 0 35px;pointer-events:none}
 .wish-stars>span{position:absolute;background:url("assets/gold-star.webp") center/contain no-repeat}
 .wish-stars>span:nth-child(1){left:27%;top:0;width:24px;height:23px;transform:translateX(-27%);animation-delay:-2s}
@@ -235,7 +234,6 @@ body[data-seasonal="false"] .eyebrow{padding-left:0}
   .wish-notes{max-width:75%;gap:14px;padding:0}
   .wish-note{padding-inline:7px}
   .wish-note p{font-size:14px}
-  .wishes-sprig{left:0;width:130px}
   .technology-layout{gap:15px;grid-template-columns:32% minmax(0,1fr)}
   .technology-stories{gap:7px}
   .technology-stories article{padding:10px 8px}
@@ -277,7 +275,6 @@ body[data-seasonal="false"] .eyebrow{padding-left:0}
   h2{font-size:33px;line-height:1.04}
   .wishes{padding-top:13px}
   .wishes h2{font-size:34px;position:relative;z-index:1}
-  .wishes-sprig{display:none}
   .wish-stars>span:nth-child(1){left:95%;top:15%;transform:translate(-95%,-15%)}
   .wish-stars>span:nth-child(2){left:97%;top:60%;transform:translate(-97%,-60%)}
   .wish-stars>span:nth-child(3){left:5%;top:90%;transform:translate(-5%,-90%)}

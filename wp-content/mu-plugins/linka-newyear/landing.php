@@ -101,7 +101,6 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <a class="button hero-action" href="#donate"><?php echo $seasonal ? 'Поддержать новогодний сбор' : 'Поддержать «Линку»'; ?> <?php echo $heart; ?></a>
 </section>
 <section class="wishes section wrap" aria-labelledby="wishes-title">
-<?php if ($seasonal) : ?><img class="wishes-sprig holiday" src="<?php echo esc_url($asset_url . '/pine-sprig.webp'); ?>" alt="" width="140" height="92"><?php endif; ?>
 <?php if ($seasonal) : ?><span class="wish-stars holiday" aria-hidden="true"><span></span><span></span><span></span><span></span></span><?php endif; ?>
 <h2 id="wishes-title"><span data-copy-id="wishes.title.1">Праздник становится особенным, когда каждый привносит в него</span> <em data-copy-id="wishes.title.2">что-то своё</em></h2>
 <div class="wish-notes">
