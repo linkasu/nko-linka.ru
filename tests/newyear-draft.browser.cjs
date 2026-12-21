@@ -59,6 +59,11 @@ const publicSite = 'https://newyear.nkolinka.ru';
             await page.locator('[data-founder-slot]').scrollIntoViewIfNeeded();
             await page.screenshot({ path: `/tmp/newyear-editor-draft-founder-${width}.png` });
             await page.locator('#donation-form').scrollIntoViewIfNeeded();
+            const form = page.frameLocator('#donation-form').locator('.donation-form__form');
+            await form.waitFor();
+            assert.equal(await form.locator('[name="donation_amount"][value="2000"]').isChecked(), true);
+            assert.equal(await form.locator('[name="donation_frequency"][value="monthly"]').isChecked(), true);
+            assert.equal(await form.locator('input[type="checkbox"]:checked').count(), 0);
             await page.screenshot({ path: `/tmp/newyear-editor-draft-form-${width}.png` });
         }
         await page.locator('[data-newyear-sound]').click();

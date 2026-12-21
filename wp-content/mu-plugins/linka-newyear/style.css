@@ -277,7 +277,7 @@ body[data-seasonal="false"] .eyebrow{padding-left:0}
   h2{font-size:33px;line-height:1.04}
   .wishes{padding-top:13px}
   .wishes h2{font-size:34px;position:relative;z-index:1}
-  .wishes-sprig{width:95px;left:-8px;top:52px}
+  .wishes-sprig{display:none}
   .wish-stars>span:nth-child(1){left:95%;top:15%;transform:translate(-95%,-15%)}
   .wish-stars>span:nth-child(2){left:97%;top:60%;transform:translate(-97%,-60%)}
   .wish-stars>span:nth-child(3){left:5%;top:90%;transform:translate(-5%,-90%)}
