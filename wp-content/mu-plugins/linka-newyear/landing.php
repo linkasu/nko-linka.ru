@@ -37,7 +37,7 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 <meta name="twitter:title" content="Каждому есть что сказать">
 <meta name="twitter:description" content="<?php echo esc_attr($description); ?>">
 <meta name="twitter:image" content="<?php echo esc_url($og_image); ?>">
-<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261221-draft'); ?>">
+<link rel="stylesheet" href="<?php echo esc_url($static_url . '/style.css?v=20261224-brand'); ?>">
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/site.js?v=20261209-v3'); ?>"></script><?php endif; ?>
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/progress.js?v=20261211-net'); ?>"></script><?php endif; ?>
 <?php if (!$preview) : ?><script defer src="<?php echo esc_url($static_url . '/media.js?v=20261221'); ?>"></script><?php endif; ?>
@@ -58,7 +58,7 @@ $heart = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5
 </defs>
 </svg>
 <header class="site-header wrap">
-<a class="wordmark" href="<?php echo esc_url($base_url . '/'); ?>">Линка</a>
+<a class="wordmark" href="<?php echo esc_url($base_url . '/'); ?>"><img src="<?php echo esc_url(content_url('/themes/linka-nko/assets/linka-logo.svg')); ?>" alt="Линка" width="1364" height="443"></a>
 <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation">Меню <span aria-hidden="true">☰</span></button>
 <nav id="navigation" aria-label="Основная навигация">
 <a href="#about">О кампании</a><a href="#technology">Наши технологии</a><a href="#results">Наши результаты</a><a href="#donate">Как помочь</a>
@@ -213,7 +213,7 @@ if (empty($settings['partners'])) {
 </main>
 <footer class="site-footer">
 <div class="wrap footer-grid">
-<div><a class="wordmark" href="https://nkolinka.ru/">Линка<small>технологии общения</small></a><p class="legal-name">Автономная некоммерческая организация в сфере развития доступной среды и повышения коммуникативных навыков людей с ОВЗ «Линка»</p><a href="mailto:nb@nkolinka.ru">nb@nkolinka.ru</a><p class="cancellation-info">Отключить ежемесячные пожертвования можно самостоятельно по защищённой ссылке в письме на вашу электронную почту.</p></div>
+<div><a class="wordmark" href="https://nkolinka.ru/"><img src="<?php echo esc_url(content_url('/themes/linka-nko/assets/linka-logo.svg')); ?>" alt="Линка" width="1364" height="443"><small>технологии общения</small></a><p class="legal-name">Автономная некоммерческая организация в сфере развития доступной среды и повышения коммуникативных навыков людей с ОВЗ «Линка»</p><a href="mailto:nb@nkolinka.ru">nb@nkolinka.ru</a><p class="cancellation-info">Отключить ежемесячные пожертвования можно самостоятельно по защищённой ссылке в письме на вашу электронную почту.</p></div>
 <div class="footer-links"><a href="https://nkolinka.ru/">Основной сайт «Линки»</a><a href="https://nkolinka.ru/donation-offer/">Оферта о добровольном пожертвовании</a><a href="https://nkolinka.ru/donation-consent/">Согласие на обработку персональных данных</a><a href="https://nkolinka.ru/privacy-policy/">Политика обработки персональных данных</a><a href="https://nkolinka.ru/requisites/">Реквизиты</a><a href="https://nkolinka.ru/reports/">Отчёты</a></div>
 <!-- Keep text-edit paths stable when removing the unconfirmed community link. -->
 <div class="footer-registration"><p>ОГРН 1267800046975<br>ИНН 7840128432 · КПП 784001001<br><span>© Линка, 2026</span></p><p hidden></p><p>Обезличенные счётчики помогают понять, откуда узнают о кампании. Данные жертвователей в них не передаются.</p></div>

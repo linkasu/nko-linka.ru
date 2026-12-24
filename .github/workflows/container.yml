@@ -164,9 +164,11 @@ jobs:
             php -l wp-content/mu-plugins/linka-newyear.php
             php tests/newyear.php
             php tests/newyear-photos.php
+            php tests/branding.php
             php -l scripts/newyear-originals.php
             php -l scripts/newyear-founder.php'
           docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint php "$LOCAL_IMAGE" -l scripts/newyear-draft.php
+          docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace --entrypoint php "$LOCAL_IMAGE" -l scripts/newyear-partners.php
           node --check wp-content/mu-plugins/linka-newyear/site.js
           node --check wp-content/mu-plugins/linka-newyear/form.js
           node --check tests/newyear-form.browser.js
@@ -198,7 +200,9 @@ jobs:
             php /usr/local/share/linka-newyear/founder.php --apply
             php /usr/local/share/linka-newyear/founder.php --apply
              php -d zend.assertions=1 /tests/newyear-photos-integration.php
-             php -d zend.assertions=1 /tests/newyear-draft-integration.php
+              php -d zend.assertions=1 /tests/newyear-draft-integration.php
+             php -d zend.assertions=1 /tests/newyear-partners-integration.php
+             php -r '\''define("DISABLE_WP_CRON",true); require "/var/www/html/wp-load.php"; switch_theme("linka-nko");'\''
             chown -R www-data:www-data /var/www/html/wp-content/uploads
             export YOOKASSA_RECURRING_ENABLED=true
             exec apache2-foreground'
@@ -222,6 +226,10 @@ jobs:
           docker exec newyear-editor-ci php /usr/local/share/linka-newyear/draft.php --check --expected-settings-sha256="$expected"
           docker exec newyear-editor-ci php /usr/local/share/linka-newyear/draft.php --apply --expected-settings-sha256="$expected"
           docker exec newyear-editor-ci php /usr/local/share/linka-newyear/draft.php --apply --expected-settings-sha256="$expected"
+          expected="$(docker exec newyear-editor-ci php -r 'define("DISABLE_WP_CRON",true); require "/var/www/html/wp-load.php"; echo hash("sha256",serialize(get_option("linka_newyear_settings")));')"
+          docker exec newyear-editor-ci php /usr/local/share/linka-newyear/partners.php --check --expected-settings-sha256="$expected"
+          docker exec newyear-editor-ci php /usr/local/share/linka-newyear/partners.php --apply --expected-settings-sha256="$expected"
+          docker exec newyear-editor-ci php /usr/local/share/linka-newyear/partners.php --apply --expected-settings-sha256="$expected"
           node tests/newyear-draft.browser.cjs
 
       - name: Save photo editor screenshots

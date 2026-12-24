@@ -21,6 +21,8 @@ a:focus-visible, :focus-visible {
   min-height: 44px;
 }
 .main-nav a { padding: 0 6px; }
+.brand img { display: block; width: 160px; height: auto; object-fit: contain; }
+.site-footer .brand img { width: 180px; }
 .main-nav .current-menu-item > a, .main-nav a:hover { text-decoration: underline; }
 .main-nav a[href$="/donate/"] { border: 1px solid var(--linka-teal); border-radius: 10px; }
 .footer-nav ul {
@@ -72,6 +74,7 @@ a:focus-visible, :focus-visible {
 .card > :last-child { margin-bottom: 0; }
 .card-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 @media (max-width: 760px) {
+  .site-header .brand img { width: 120px; }
   .site-header .wrap { padding: 8px 0; }
   .main-nav ul { flex-direction: row; gap: 0 8px; }
   .main-nav { font-size: 1rem; }

@@ -8,7 +8,7 @@ exec 9>/run/lock/linka-public-theme.lock
 flock -w 60 9
 container=linka-wordpress-vm
 theme=/var/www/html/wp-content/themes/linka-nko
-files=(assets/public-layout.css assets/linka-type-demo.png functions.php footer.php page.php index.php front-page.php)
+files=(assets/linka-logo.svg assets/public-layout.css assets/linka-type-demo.png functions.php footer.php page.php index.php front-page.php)
 sha256sum --strict -c SHA256SUMS
 for ((i=0; i<60; i++)); do
   if docker exec "$container" test -f "$theme/functions.php"; then break; fi

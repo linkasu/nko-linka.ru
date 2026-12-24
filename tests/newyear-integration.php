@@ -211,14 +211,8 @@ ny_check(str_contains($html, '&lt;script&gt;') && !str_contains($html, '<script>
 update_option('linka_newyear_settings', ['seasonal' => true], false);
 $document = new DOMDocument();
 @$document->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());
-$nodes = (new DOMXPath($document))->query('//a[@class="wordmark"]/text()[normalize-space(.)="Линка"]');
-ny_check($nodes->length === 2, 'The fixture must cover equal legacy words in different locations.');
-$key = linka_newyear_copy_key($nodes->item(0));
-update_option('linka_newyear_settings', ['seasonal' => true, 'copy' => [$key => 'Линка CI']], false);
-$html = linka_newyear_html();
-@$document->loadHTML('<?xml encoding="UTF-8">' . $html);
-$xpath = new DOMXPath($document);
-ny_check($xpath->query('//a[@class="wordmark"]/text()[normalize-space(.)="Линка CI"]')->length === 1 && $xpath->query('//a[@class="wordmark"]/text()[normalize-space(.)="Линка"]')->length === 1, 'Editing one legacy leaf must not change another equal word.');
+ny_check((new DOMXPath($document))->query('//a[@class="wordmark"]/img[@alt="Линка" and @width="1364" and @height="443"]')->length === 2,
+    'Header and footer must show the accessible, uncropped approved brand image.');
 update_option('linka_newyear_settings', ['seasonal' => true], false);
 $baseline = new DOMDocument();
 @$baseline->loadHTML('<?xml encoding="UTF-8">' . linka_newyear_html());

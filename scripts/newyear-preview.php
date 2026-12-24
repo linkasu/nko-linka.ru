@@ -16,7 +16,7 @@ if ($path === '/tests/newyear-form.browser.js') {
     echo file_get_contents($root . '/tests/newyear-form.browser.js');
     return;
 }
-if (str_starts_with($path, '/wp-content/mu-plugins/linka-newyear/') && is_file($root . $path)) {
+if ((str_starts_with($path, '/wp-content/mu-plugins/linka-newyear/') || $path === '/wp-content/themes/linka-nko/assets/linka-logo.svg') && is_file($root . $path)) {
     if (str_ends_with($path, '.js')) {
         header('Content-Type: text/javascript');
         echo str_replace('https://nkolinka.ru', $base, str_replace('https://newyear.nkolinka.ru', $base, file_get_contents($root . $path)));

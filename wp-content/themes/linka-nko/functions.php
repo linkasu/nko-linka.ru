@@ -13,7 +13,7 @@ add_action('after_setup_theme', static function (): void {
 
 add_action('wp_enqueue_scripts', static function (): void {
     wp_enqueue_style('linka-nko-style', get_stylesheet_uri(), [], wp_get_theme()->get('Version'));
-    wp_enqueue_style('linka-public-layout', get_template_directory_uri() . '/assets/public-layout.css', ['linka-nko-style'], '2026-12-13.1');
+    wp_enqueue_style('linka-public-layout', get_template_directory_uri() . '/assets/public-layout.css', ['linka-nko-style'], '2026-12-24-brand');
 });
 
 add_action('wp_body_open', static function (): void {

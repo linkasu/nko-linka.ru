@@ -9,6 +9,7 @@ scripts/*
 !scripts/newyear-originals.php
 !scripts/newyear-founder.php
 !scripts/newyear-draft.php
+!scripts/newyear-partners.php
 backups
 remote
 tmp

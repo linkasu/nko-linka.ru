@@ -9,7 +9,7 @@
 <?php wp_body_open(); ?>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="<?php echo esc_url(home_url('/')); ?>">АНО «Линка»</a>
+    <a class="brand" href="<?php echo esc_url(home_url('/')); ?>"><img src="<?php echo esc_url(get_template_directory_uri() . '/assets/linka-logo.svg'); ?>" alt="АНО «Линка»" width="1364" height="443"></a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" hidden><span aria-hidden="true">☰</span> Меню</button>
     <nav id="primary-navigation" class="main-nav" aria-label="Главное меню">
       <?php
