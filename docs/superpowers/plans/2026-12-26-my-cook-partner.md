@@ -30,17 +30,17 @@
 
 **Interface:** Прежний CLI `--check|--apply --expected-settings-sha256=<hash>`.
 
-- [ ] Добавить проверку hash/размеров и третьего партнёра; исходная реализация её не проходит.
-- [ ] Добавить источник, заменить только два жёстких ограничения количества на `count($sources)`/нулевой массив нужной длины.
-- [ ] Обновить прежние assertions и проверить upgrade двух записей к трём с сохранением ID; сохранить failure/replay/CAS проверки.
-- [ ] Проверить coherent diff независимо; выполнить полный hosted Container один раз после review.
+- [x] Добавить проверку hash/размеров и третьего партнёра; исходная реализация её не проходит.
+- [x] Добавить источник, заменить только два жёстких ограничения количества на `count($sources)`/нулевой массив нужной длины.
+- [x] Обновить прежние assertions и проверить upgrade двух записей к трём с сохранением ID; сохранить failure/replay/CAS проверки.
+- [x] Проверить coherent diff независимо; выполнить полный hosted Container один раз после review.
 
 ### Task 2: Публикация
 
 **Files:** `docs/newyear.md` и закрытые server-side backups/receipts.
 
-- [ ] Свежие backup БД, критичных файлов/uploads/settings; сверить точный artifact с checkout и live.
-- [ ] Newyear installer: check → apply → current; только PNG отличается от прежнего overlay.
-- [ ] CLI check → apply → replay; только один новый attachment и одна новая запись partners.
-- [ ] HTTP/browser: три декодируемых PNG, форма 2000/monthly с двумя unchecked consent, NET no-store, readiness/logs.
-- [ ] Записать commit/CI/digest/backups и rollback: guarded CAS только partners, прежний newyear current; attachment сохранить, БД целиком не восстанавливать.
+- [x] Свежие backup БД, критичных файлов/uploads/settings; сверить точный artifact с checkout и live.
+- [x] Newyear installer: check → apply → current; только PNG отличается от прежнего overlay.
+- [x] CLI check → apply → replay; только один новый attachment и одна новая запись partners.
+- [x] HTTP/browser: три декодируемых PNG, форма 2000/monthly с двумя unchecked consent, NET no-store, readiness/logs.
+- [x] Записать commit/CI/digest/backups и rollback: guarded CAS только partners, прежний newyear current; attachment сохранить, БД целиком не восстанавливать.
