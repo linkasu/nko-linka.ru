@@ -72,7 +72,7 @@ const partnerFields = edit => edit.locator('.ny-link-group[data-kind="partners"]
         await brands.evaluateAll(images => Promise.all(images.map(image => image.decode())));
         const partners = page.locator('#supporters .partner-link img');
         assert.deepEqual(await partners.evaluateAll(images => images.map(image => image.alt)),
-            ['Совкомбанк', 'Типография «Фастпринт»']);
+            ['Совкомбанк', 'Типография «Фастпринт»', 'Мой повар']);
         await page.locator('#supporters').scrollIntoViewIfNeeded();
         await partners.evaluateAll(images => Promise.all(images.map(image => image.decode())));
         const pictures = page.locator('.technology-photos img');
@@ -144,7 +144,7 @@ const partnerFields = edit => edit.locator('.ny-link-group[data-kind="partners"]
         await Promise.all([edit.waitForURL('**/wp-admin/**'), edit.locator('#wp-submit').click()]);
         await edit.goto(local + '/wp-admin/options-general.php?page=linka-newyear');
         const savedPartners = await partnerFields(edit);
-        assert.equal(savedPartners.length, 2);
+        assert.equal(savedPartners.length, 3);
         const paragraphs = edit.locator('[data-founder-paragraph]');
         assert.equal(await paragraphs.count(), 3);
         const first = await paragraphs.first().inputValue();
@@ -156,7 +156,7 @@ const partnerFields = edit => edit.locator('.ny-link-group[data-kind="partners"]
         const preview = edit.frameLocator('#ny-photo-preview');
         assert.equal(await preview.locator('[data-founder-slot] .founder-paragraphs p').count(), 3);
         assert.equal(await preview.locator('video, source, script, iframe').count(), 0);
-        assert.equal(await preview.locator('#supporters .partner-link img').count(), 2);
+        assert.equal(await preview.locator('#supporters .partner-link img').count(), 3);
         const id = await edit.locator('#ny-hero-video-id').inputValue();
         assert.ok(Number(id) > 0);
         await edit.locator('[data-video-action=clear]').click();
@@ -174,7 +174,7 @@ const partnerFields = edit => edit.locator('.ny-link-group[data-kind="partners"]
         await admin.close();
         assert.deepEqual(errors, []);
         assert.deepEqual(forbidden, []);
-        console.log('Draft and branding browser proof passed: real MP4/captions, four brand images, two editable partners, six widths, safe preview, no payment writes.');
+        console.log('Draft and branding browser proof passed: real MP4/captions, four brand images, three editable partners, six widths, safe preview, no payment writes.');
     } finally {
         await browser.close();
     }

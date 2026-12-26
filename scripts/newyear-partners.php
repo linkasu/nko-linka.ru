@@ -1,5 +1,5 @@
 <?php
-/** Explicit publication of the two approved December 24 partner logos. */
+/** Explicit publication of the approved partner logos. */
 if (PHP_SAPI !== 'cli') exit(1);
 
 function linka_newyear_partner_sources(): array
@@ -9,6 +9,8 @@ function linka_newyear_partner_sources(): array
             'sha256' => '9e0f6db0bbfaea09c02fbb8b2a84e50b4e19cad01bd63a9bef610e7d9fc95e7d'],
         ['name' => 'Типография «Фастпринт»', 'file' => 'fastprint.png', 'width' => 1268, 'height' => 1241,
             'sha256' => 'f1311d3bcc4da595bf322aba73f28f9240f8577049d61055777d5acd80739c03'],
+        ['name' => 'Мой повар', 'file' => 'my-cook.png', 'width' => 1492, 'height' => 518,
+            'sha256' => 'dc484d67d879e35a5159d6fe2d29127018fe04d4a300afcebab194812855f57f'],
     ];
     foreach ($sources as $source) {
         $file = ABSPATH . 'wp-content/mu-plugins/linka-newyear/assets/partners/' . $source['file'];
@@ -81,8 +83,8 @@ function linka_newyear_publish_partners(string $mode, string $expected): array
         }
     }
     // Validate the list before importing anything; existing records are never replaced.
-    $proposed = linka_newyear_partner_target($raw, $sources, $ids + [0 => 0, 1 => 0]);
-    if (count($ids) === 2 && $tagged && $proposed === $raw) return ['ready' => true, 'changed' => false];
+    $proposed = linka_newyear_partner_target($raw, $sources, $ids + array_fill(0, count($sources), 0));
+    if (count($ids) === count($sources) && $tagged && $proposed === $raw) return ['ready' => true, 'changed' => false];
     $before = hash('sha256', serialize($raw));
     if (!hash_equals($expected, $before)) throw new RuntimeException('Settings changed since review; nothing overwritten.');
     if ($mode === '--check') return ['ready' => true, 'changed' => true, 'fields' => ['partners'], 'settings_before_sha256' => $before];

@@ -73,14 +73,29 @@ try {
     partner_check(get_option('linka_newyear_settings') === $start, 'Metadata failure changed settings.');
     $result = linka_newyear_apply_partners('--apply', $expected);
     $after = get_option('linka_newyear_settings');
-    partner_check($result['changed'] && count($find()) - count($existing) === 2, 'Import retry duplicated media.');
+    partner_check($result['changed'] && count($find()) - count($existing) === 3, 'Import retry duplicated media.');
     partner_check(array_diff_key($after, ['partners' => true]) === array_diff_key($start, ['partners' => true])
-        && $after['partners'][0] === $start['partners'][0] && count($after['partners']) === 3, 'Unrelated settings or partners were changed.');
+        && $after['partners'][0] === $start['partners'][0] && count($after['partners']) === 4, 'Unrelated settings or partners were changed.');
     partner_check(linka_newyear_apply_partners('--apply', $expected) === ['ready' => true, 'changed' => false], 'Replay must be a no-op.');
     $imported = $find();
     delete_post_meta($result['attachments'][0], '_linka_newyear_partner_sha256');
     partner_check(!linka_newyear_apply_partners('--apply', hash('sha256', serialize($after)))['changed']
         && $find() === $imported, 'Retained media metadata must be repairable without changing content.');
+    $upgrade = $after;
+    $third = array_pop($upgrade['partners']);
+    partner_check($third['name'] === 'Мой повар' && wp_delete_attachment($third['logo_id'], true) !== false, 'Cannot stage the two-partner upgrade fixture.');
+    update_option('linka_newyear_settings', $upgrade, false);
+    $retained = $find();
+    $upgrade_hash = hash('sha256', serialize($upgrade));
+    partner_check(linka_newyear_apply_partners('--check', $upgrade_hash)['changed']
+        && $find() === $retained && get_option('linka_newyear_settings') === $upgrade, 'Upgrade dry-run wrote media or settings.');
+    linka_newyear_apply_partners('--apply', $upgrade_hash);
+    $after = get_option('linka_newyear_settings');
+    partner_check(array_slice($after['partners'], 0, 3) === $upgrade['partners']
+        && array_diff_key($after, ['partners' => true]) === array_diff_key($upgrade, ['partners' => true])
+        && count($after['partners']) === 4 && count($find()) === count($retained) + 1,
+        'Adding a third partner must preserve both published partners and import only one attachment.');
+    partner_check(linka_newyear_apply_partners('--apply', $upgrade_hash) === ['ready' => true, 'changed' => false], 'Upgrade replay must be a no-op.');
     wp_set_current_user(get_user_by('login', 'campaign_admin')->ID);
     partner_check(linka_newyear_links_input($after['partners'], 'partners') === $after['partners'], 'Published partners must remain editable in the existing CMS.');
     $manual = $after;

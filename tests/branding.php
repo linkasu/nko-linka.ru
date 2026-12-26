@@ -9,6 +9,7 @@ $assets = [
     'wp-content/mu-plugins/linka-newyear/assets/partners/sovcombank.svg' => ['9f8670ef1e36aa14ce52c9a94ee79d17c769d77782b059b1d4c93efa8fec1885', 553, 84],
     'wp-content/mu-plugins/linka-newyear/assets/partners/sovcombank.png' => ['9e0f6db0bbfaea09c02fbb8b2a84e50b4e19cad01bd63a9bef610e7d9fc95e7d', 553, 84],
     'wp-content/mu-plugins/linka-newyear/assets/partners/fastprint.png' => ['f1311d3bcc4da595bf322aba73f28f9240f8577049d61055777d5acd80739c03', 1268, 1241],
+    'wp-content/mu-plugins/linka-newyear/assets/partners/my-cook.png' => ['dc484d67d879e35a5159d6fe2d29127018fe04d4a300afcebab194812855f57f', 1492, 518],
 ];
 foreach ($assets as $file => [$hash, $width, $height]) {
     brand_check(hash_file('sha256', "$root/$file") === $hash, "Approved logo changed: $file");
